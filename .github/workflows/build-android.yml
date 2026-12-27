@@ -1,0 +1,106 @@
+# Builds the standard MeeTube TV APK (no Legacy mode) on every push to a branch, and by hand, to try a change on a
+# TV: the release build (shrunk, as published), kept as the run's artifact; nothing is published (release-tv.yml does
+# that from a tag).
+# - Signed with the key in the secrets SIGNING_KEY (the .jks in base64), KEY_STORE_PASSWORD, ALIAS and KEY_PASSWORD
+#   where they are set: each build then installs over the one before. Without them a key of the run's own signs it, and
+#   the build before must be uninstalled first.
+# - Side by side (the default): installed beside the released app, as "MeeTube TV 2" (io.yash.meetube.tv.v2), so the
+#   released one and its settings stay. Off (by hand only): the app's own id, installed over a build signed by the
+#   same key.
+name: Build Android
+run-name: ${{ github.event_name == 'workflow_dispatch' && 'Test build' || github.event.head_commit.message }}
+
+on:
+  push:
+    branches: [ "**" ]
+  workflow_dispatch:
+    inputs:
+      side_by_side:
+        description: "Install beside the released app (MeeTube TV 2)"
+        type: boolean
+        default: true
+
+permissions:
+  contents: read
+
+concurrency:
+  group: build-android-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    name: Standard APK
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@df4cb1c069e1874edd31b4311f1884172cec0e10 # v6.0.3
+
+      - name: Set up Node
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: '24'
+          cache: 'npm'
+
+      - name: Set up JDK 17
+        uses: actions/setup-java@be666c2fcd27ec809703dec50e508c2fdc7f6654 # v5.2.0
+        with:
+          java-version: '17'
+          distribution: 'temurin'
+          cache: 'gradle'
+
+      - name: Signing key
+        env:
+          SIGNING_KEY: ${{ secrets.SIGNING_KEY }}
+          KEY_STORE_PASSWORD: ${{ secrets.KEY_STORE_PASSWORD }}
+          ALIAS: ${{ secrets.ALIAS }}
+          KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
+        run: |
+          if [ -n "$SIGNING_KEY" ]; then
+            echo "$SIGNING_KEY" | base64 --decode > "$RUNNER_TEMP/release.jks"
+            {
+              echo "storeFile=$RUNNER_TEMP/release.jks"
+              echo "storePassword=$KEY_STORE_PASSWORD"
+              echo "keyAlias=$ALIAS"
+              echo "keyPassword=$KEY_PASSWORD"
+            } > keystore.properties
+          else
+            echo "::warning::No SIGNING_KEY secret: this build is signed with a key of its own, uninstall the build before it first"
+            keytool -genkeypair -keystore "$RUNNER_TEMP/test.jks" -storepass testkey -keypass testkey -alias test \
+              -keyalg RSA -keysize 2048 -validity 10000 -dname "CN=MeeTube TV test build"
+            {
+              echo "storeFile=$RUNNER_TEMP/test.jks"
+              echo "storePassword=testkey"
+              echo "keyAlias=test"
+              echo "keyPassword=testkey"
+            } > keystore.properties
+          fi
+
+      - name: Check the code
+        run: |
+          npm ci --no-audit --no-fund
+          npx tsc --noEmit -p .
+
+      - name: Build
+        env:
+          SIDE_BY_SIDE: ${{ github.event_name != 'workflow_dispatch' || inputs.side_by_side }}
+        run: |
+          npm run build
+          cd android
+          chmod +x gradlew
+          ./gradlew :app:assembleStandardRelease $([ "$SIDE_BY_SIDE" = "true" ] && echo -PsideBySide)
+
+      - name: Collect the APK
+        id: apk
+        run: |
+          V=$(node -p "require('./apps/meetube/appinfo.json').version")
+          N="MeeTubeTV_${V}_standard_${GITHUB_SHA::7}.apk"
+          mkdir dist
+          cp android/app/build/outputs/apk/standard/release/app-standard-release.apk "dist/$N"
+          echo "name=$N" >> "$GITHUB_OUTPUT"
+
+      - name: Keep the APK
+        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
+        with:
+          name: ${{ steps.apk.outputs.name }}
+          path: dist/*.apk
+          if-no-files-found: error
