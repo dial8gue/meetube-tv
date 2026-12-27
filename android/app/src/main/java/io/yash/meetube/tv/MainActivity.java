@@ -154,6 +154,20 @@ public class MainActivity extends Activity {
      * the bridge is in every frame of the web view, YouTube's own and other sites' too, and those cannot read the
      * page's address */
     private final String copyKey = UUID.randomUUID().toString();
+    /** Yandex's voice-over translation of the video playing, and the viewer's Yandex account (Voice) */
+    private Voice voice;
+
+    /** A script run in the app's page, on the app's thread (not once the window is gone) */
+    private void toPage(String script) {
+        // (JSON's line and paragraph separators end a line in a script of the web view's older engines)
+        String safe = script.replace("\u2028", "\\u2028").replace("\u2029", "\\u2029");
+        runOnUiThread(() -> {
+            if (!isDestroyed()) {
+                web.evaluateJavascript(safe, null);
+            }
+        });
+    }
+
     /** The videos kept on the device, told to the page at each change (Downloads) */
     private final Downloads.Page downloads = list -> runOnUiThread(() -> {
         if (!isDestroyed()) {
@@ -246,6 +260,17 @@ public class MainActivity extends Activity {
                 // the app starts afresh instead of going with it
                 recreate();
                 return true;
+            }
+        });
+        voice = new Voice(this, new Voice.Page() {
+            @Override
+            public void voice(String json) {
+                toPage("window.meetubeVoice&&meetubeVoice(" + json + ")");
+            }
+
+            @Override
+            public void cues(String id, String json) {
+                toPage("window.meetubeVoiceCues&&meetubeVoiceCues(" + JSONObject.quote(id) + "," + json + ")");
             }
         });
         web.addJavascriptInterface(new Shell(), "MeeTubeAndroid");
@@ -435,6 +460,10 @@ public class MainActivity extends Activity {
         if (extra != null && !on) {
             extra.stop();
         }
+        // (the voice-over stops with the video; the page asks for it anew with the video)
+        if (!on && voice != null) {
+            voice.stop();
+        }
     }
 
     @Override
@@ -446,6 +475,7 @@ public class MainActivity extends Activity {
             return;
         }
         letOff();
+        voice.release();
         Downloads.close(downloads);
         updater.unregister();
         if (extra != null) {
@@ -1468,6 +1498,65 @@ public class MainActivity extends Activity {
         public void removeDownload(String id, String token) {
             if (copyKey.equals(token)) {
                 Downloads.remove(MainActivity.this, id);
+            }
+        }
+
+        /** Yandex's voice-over translation of a video (Voice.start's JSON; window.meetubeVoice hears how it goes),
+         * stopped, its volume (0-1), and the video's clock where the web view's player plays it */
+        @JavascriptInterface
+        public void voice(String json, String token) {
+            if (copyKey.equals(token) && json != null) {
+                voice.start(json);
+            }
+        }
+
+        @JavascriptInterface
+        public void voiceStop(String token) {
+            if (copyKey.equals(token)) {
+                voice.stop();
+            }
+        }
+
+        @JavascriptInterface
+        public void voiceVolume(double v, String token) {
+            if (copyKey.equals(token)) {
+                voice.volume(v);
+            }
+        }
+
+        @JavascriptInterface
+        public void voiceTime(double t, boolean paused, double rate, String token) {
+            if (copyKey.equals(token)) {
+                voice.time(t, paused, rate);
+            }
+        }
+
+        /** The viewer's Yandex account (YandexAccount): {login} or {}, the address of a new sign-in (for its code to
+         * scan), the code Yandex showed (window.meetubeYandex hears the result: {login} or {error}), and signed out */
+        @JavascriptInterface
+        public String yandexAccount(String token) {
+            return copyKey.equals(token) ? voice.account().about() : "{}";
+        }
+
+        @JavascriptInterface
+        public String yandexLink(String token) {
+            return copyKey.equals(token) ? voice.account().link() : "";
+        }
+
+        @JavascriptInterface
+        public void yandexCode(String code, String token) {
+            if (copyKey.equals(token)) {
+                new Thread(() -> {
+                    String result = voice.account().code(code).toString();
+                    toPage("window.meetubeYandex&&meetubeYandex(" + result + ")");
+                }, "meetube-yandex").start();
+            }
+        }
+
+        @JavascriptInterface
+        public void yandexSignOut(String token) {
+            if (copyKey.equals(token)) {
+                voice.account().signOut();
             }
         }
 

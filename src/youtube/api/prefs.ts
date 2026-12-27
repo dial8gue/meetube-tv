@@ -82,6 +82,8 @@
 // watchButtons: the watch page's buttons that show (Settings > Screens > Player buttons, issue #58: PLAYER_BUTTONS);
 // play-pause and Settings always do.
 // backTwice: Back on the picture asks for a second Back before it closes the video (issue #52); off by default.
+// voiceOn, voiceAuto, voiceLively, voiceTo, voiceVolume, voiceDuck, voiceSubtitles: Yandex's voice-over translation
+// (Settings › Add-ons › Yandex voice-over, api/voice.ts; Android alone): off by default.
 // frameRate: the screen's refresh rate follows the video's (Android; issue #56): 'tv' as the TV's own setting says
 // (Android 12 on), 'on' always, 'off' never.
 // bufferSize: how much Android's player loads ahead (Loading.java; issue #57): 0 small, 1 medium, 2 large, 3 extra large.
@@ -534,7 +536,23 @@ export interface Prefs {
     shortsOn: string[];
     /** The choice the Shorts on/off shortcut turns them back on to: 'shown' or 'screens' */
     shortsLast: string;
+    /** Yandex's voice-over translation (api/voice.ts; Android alone): offered at all (the player's button, Settings'
+     * rows), started by itself with every video, in Yandex's lively voices where signed in to Yandex, the language
+     * spoken (VOICE_LANGUAGES), the speech's volume and the video's own while it speaks (%, one of VOLUMES), and
+     * Yandex's subtitles in that language shown with it */
+    voiceOn: boolean;
+    voiceAuto: boolean;
+    voiceLively: boolean;
+    voiceTo: string;
+    voiceVolume: number;
+    voiceDuck: number;
+    voiceSubtitles: boolean;
 }
+
+/** The languages Yandex's voice-over speaks (its TTS), each by its own name */
+export var VOICE_LANGUAGES: Choice[] = [{ value: 'ru', name: 'Русский', note: '' }, { value: 'en', name: 'English', note: '' }, { value: 'kk', name: 'Қазақша', note: '' }];
+/** The video's own sound while the voice-over speaks (%) */
+export var DUCKS = [100, 50, 30, 20, 10, 0];
 
 /** A row the viewer made on the TV's home screen (api/home-rows.ts): its id (the channel's or the playlist's), its name,
  * the page of its videos */
@@ -689,7 +707,8 @@ var DEFAULTS: Prefs = { skip: ['sponsor', 'selfpromo', 'interaction', 'intro', '
     dearrowOptions: ['thumbnails', 'frames', 'tidy'], keyboardRecent: [], colourRecent: [], shortcuts: SHORTCUTS,
     screenOff: 'iris', castWakes: false, screenWake: 'any', dimAfter: 1, dimLevel: 70, versionCheck: 'notify',
     filterShorter: 0, filterLonger: 0, hideHome: [], hideSubs: [], hideSearch: [], hideChannel: [], hideLater: [], hideRelated: [], homeRows: [], hiddenRows: [],
-    hiddenChannels: [], hiddenChannelsInSubs: false, keywords: [], keywordsIn: ['titles', 'channels', 'rows'], shorts: 'shown', shortsOn: [], shortsLast: 'shown' };
+    hiddenChannels: [], hiddenChannelsInSubs: false, keywords: [], keywordsIn: ['titles', 'channels', 'rows'], shorts: 'shown', shortsOn: [], shortsLast: 'shown',
+    voiceOn: false, voiceAuto: false, voiceLively: true, voiceTo: 'ru', voiceVolume: 100, voiceDuck: 20, voiceSubtitles: false };
 
 /** Read once (they are read on every key) and updated by setPref. Only changed settings are stored, so a new
  * default still applies to the rest: the TV's (shared) and the account's own, or the TV store's whole while no account
@@ -856,6 +875,15 @@ export function prefs(): Prefs {
     }
     if ([0, 1, 2, 3].indexOf(stored.bufferSize as number) < 0) {
         delete stored.bufferSize;
+    }
+    if (VOICE_LANGUAGES.map(function (c) { return c.value; }).indexOf(stored.voiceTo as string) < 0) {
+        delete stored.voiceTo;
+    }
+    if (VOLUMES.indexOf(stored.voiceVolume as number) < 0) {
+        delete stored.voiceVolume;
+    }
+    if (DUCKS.indexOf(stored.voiceDuck as number) < 0) {
+        delete stored.voiceDuck;
     }
     if (['tv', 'on', 'off'].indexOf(stored.frameRate as string) < 0) {
         delete stored.frameRate;
