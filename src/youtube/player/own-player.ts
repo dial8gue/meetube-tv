@@ -1183,6 +1183,7 @@ export class OwnPlayer {
         var made = this.watchPage = new WatchPage(this.el, this.video, {
             toggle: function () { self.toggle(); },
             jump: function (seconds) { self.jump(seconds, true); },
+            playFrom: function (t) { self.playFrom(t); },
             previous: function () { self.previous(); },
             next: function () { self.next(); },
             nextVideo: function () { return self.following(true); },
@@ -2025,6 +2026,24 @@ export class OwnPlayer {
             if (this.engine && this.format) {
                 this.playFormat(this.format, t);
             }
+        }
+    }
+
+    /** Plays from t (s), as a time picked in the description asks: a jump (seekTo) that plays on, also where the video
+     * was paused, was given up on, or waited at its end for the description to close (endHeld: it starts anew at t, as
+     * its engine may take nothing more after the end) */
+    private playFrom(t: number): void {
+        var atEnd = this.endHeld;
+        this.endHeld = null;
+        if (this.stopped && this.want) {
+            this.want.t = t;
+        } else if (atEnd && this.format) {
+            this.playFormat(this.format, t);
+        } else {
+            this.seekTo(t);
+        }
+        if (this.held || this.stopped) {
+            this.resume();
         }
     }
 

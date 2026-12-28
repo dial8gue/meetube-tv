@@ -45,6 +45,7 @@ import { liveShare, LiveSpan, liveTime } from './live-engine.js';
 import { BarMarks } from './bar-marks.js';
 import { CommentsView } from './comments-view.js';
 import { SeekPreview } from './seek-preview.js';
+import { timestampIn } from './timestamps.js';
 
 /** Focus resting this long on a video prefetches it (as on the browse screens); on the channel button or Comments
  * after CHANNEL_REST_MS, since the channel page takes ~0.9 s to load and Comments fetch their first part */
@@ -61,6 +62,8 @@ var END_ROOM = 88;
 export interface WatchActions {
     toggle(): void;
     jump(seconds: number): void;
+    /** Plays from t (s): a time picked in the description */
+    playFrom(t: number): void;
     previous(): void;
     next(): void;
     /** The video Next plays (the queue's next, else YouTube's; null: none) */
@@ -1174,12 +1177,43 @@ export class WatchPage {
         if (this.channel) {
             lines.push({ label: this.channel, under: info ? info.subscribers : '' });
         }
-        lines = lines.concat(paragraphs(info && info.description || this.description));
+        lines = lines.concat(this.timedLines(info && info.description || this.description));
         (info ? info.notes : []).forEach(function (note) {
             lines.push({ label: note.title, under: note.under, heading: true });
             lines = lines.concat(paragraphs(note.text));
         });
         return lines;
+    }
+
+    /** The description's text by paragraph, but each line of it with a time of the video ("12:34 Topic": timestamps.ts)
+     * a choice of its own: OK closes the page and plays from there. A live stream's times are none of its window's:
+     * its text as it is */
+    private timedLines(text: string): PanelLine[] {
+        if (this.actions.live()) {
+            return paragraphs(text);
+        }
+        var self = this;
+        var length = this.actions.length();
+        var lines: PanelLine[] = [];
+        var read: string[] = [];
+        text.split(/\r?\n/).forEach(function (line) {
+            var t = timestampIn(line);
+            if (t < 0 || length && t >= length) {
+                read.push(line);
+                return;
+            }
+            lines = lines.concat(paragraphs(read.join('\n')));
+            read = [];
+            lines.push({
+                label: line.trim(),
+                action: function () {
+                    // (the page first, the panel with it: the jump then shows on the player's bar, as a chapter's)
+                    self.hide();
+                    self.actions.playFrom(t);
+                }
+            });
+        });
+        return lines.concat(paragraphs(read.join('\n')));
     }
 
     /** Opens the comments over the video (the watch page's own content hidden, as YouTube's), with the first part if
