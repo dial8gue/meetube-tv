@@ -190,7 +190,7 @@ export interface Streams {
      * viewers, for some videos, a list with AV1 alone above 1080p and H.264 below: a TV without AV1 then plays a 4K
      * video in HDR at 1080p in SDR; seen 2026-11-24, as a guest for two of eleven videos, the account's list of the
      * same videos whole). The other method's list may have it in a codec it does play: playableStreams asks (shortOf,
-     * fuller) */
+     * fuller). Of a guest's live stream: its list may be short (liveShort) */
     short: boolean;
     /** The video has formats in HDR that this device plays (and that may still play in this run: playableHdr), and
      * upscaled copies ("Super resolution"), kept or not: the player offers a switch for each only where there is
@@ -1216,7 +1216,9 @@ export function playableStreams(id: string, sabrFirst: boolean, asking?: Asking,
         // when it answered "no SABR stream" and the guest path was asked), the account's kept for where it is
         // refused (what that teaches: learned); not once the viewer has gone
         if (guestLiveToo(s, sabr) && stillWanted(asking, false)) {
-            return by(false).then(null, function (e: NoStreams) { return learned(true, e, s, guestCame); });
+            // (the account's, at hand, where the guest's list may be short and theirs is higher: liveShort)
+            return by(false).then(function (guest) { return shortList(guest) ? fuller(guest, s) : guest; },
+                function (e: NoStreams) { return learned(true, e, s, guestCame); });
         }
         // (a guest's live stream where this TV's are refused about 30 s in: the account's instead, from the start, one
         // request more; theirs failing, the guest's as before)
@@ -1229,6 +1231,17 @@ export function playableStreams(id: string, sabrFirst: boolean, asking?: Asking,
         // request for a refusal)
         if (!shortOf(s) || !stillWanted(asking, !sabr) || sabr && (botOn() || past)) {
             return s;
+        }
+        // (a live stream's start waits for no other list, as its own is H.264 alone for most streams with nothing higher
+        // too (liveShort): the account's is taken where it is here already, asked with the tile; else the player goes up
+        // to it once the picture moves, fullerLater)
+        if (s.live && asking) {
+            var had = keptOf(id, !sabr, Date.now());
+            if (!had || !had.got) {
+                return s;
+            }
+            reread(had.got);
+            return fuller(s, had.got);
         }
         return orFuller(s, function () { return sabr ? streams(id) : sabrStreams(id); });
     }, function (e: NoStreams) {
@@ -1368,9 +1381,10 @@ export function shortList(s: Streams): boolean {
  * small once the Sound panel or a guest's short list asked the signed-in streams, the player's soundAhead and
  * fullerLater, and from then on for as long as the app is in front, player-script.ts idles: a short list met after
  * that is asked the account's with its tile, one request each, and a start that had none asked ahead waits for it
- * FULLER_MS at most, about half a second on the 2017 TV with the script at hand) */
+ * FULLER_MS at most, about half a second on the 2017 TV with the script at hand). A live stream's only with an account
+ * in use: with none there is no fuller list to ask for */
 export function shortOf(s: Streams): boolean {
-    return shortList(s) && (!!s.sabr || scriptAtHand());
+    return shortList(s) && (!!s.sabr || scriptAtHand() && (!s.live || accountInUse()));
 }
 
 /** s, or other (the other method's streams of the same video) where that has a higher format the device plays; a
@@ -2082,6 +2096,16 @@ export function onRawFormats(seen: ((formats: any[]) => void) | null): void {
     rawSeen = seen;
 }
 
+/** Whether a guest's live stream's formats (top: the highest kept, its lines has) may be short of what the stream has: H.264
+ * alone, up to the 1080p YouTube makes H.264 to, on a device that plays more. YouTube gives VISIONOS many live streams so,
+ * with no word of the rest (2026-12-28, as a guest: three of four 4K streams, 30 and 60 fps, had H.264 to 1080p alone where
+ * YouTube's web page had VP9 to 2160p for each; issue #73). Streams that go no higher than 1080p come so as well: only the
+ * account's list tells */
+function liveShort(formats: any[], top: Format, has: number): boolean {
+    return has >= 1080 && !formats.some(function (f) { return /^video\//.test(f.mimeType || '') && !/avc1/.test(f.mimeType); }) &&
+        sizePlays({ width: 2560, height: 1440, fps: top.fps });
+}
+
 /** What the own player can play from a /player reply (sabr: formats come via SABR, not URLs) */
 export function streamsOf(reply: any, sabr?: boolean, only?: (f: any) => boolean): Streams {
     var details = reply.videoDetails || {};
@@ -2128,7 +2152,7 @@ export function streamsOf(reply: any, sabr?: boolean, only?: (f: any) => boolean
     // ask twice for every 4K video; a codec the device plays only up to a lower size counts as lacking above it: a
     // device with AV1 up to 1080p and VP9 up to 4K is short of a 4K video whose list has 4K in AV1 alone)
     var has = every.length ? reachOf(every[0]) : 0;
-    var short = !live && has > 0 && formats.some(function (f) {
+    var short = live ? !sabr && !over && !!every.length && liveShort(formats, every[0], has) : has > 0 && formats.some(function (f) {
         return reach(labelLines(f), f.width || 0, f.height || 0) > has && /^video\//.test(f.mimeType || '') && shown(f) && sizePlays(f);
     });
     // Every sound the device plays: stereo AAC and Opus, and with SABR the surround ones (Dolby Digital 5.1 and Plus,

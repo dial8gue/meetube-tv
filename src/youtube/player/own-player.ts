@@ -66,7 +66,7 @@ import { DrmEngine, leaveEarly, prefetchDrm } from './drm-engine.js';
 import { applyEffects, effectsWork, enterPip, EQ_BASS_BOOST, EQ_OFF, equalizerPresets, pipWorks } from '../android/effects.js';
 import { END_SKIP_S, SKIP_CHAIN_S, BEHIND_MB, bufferedEnd, Engine, Handover, handoverFormat, lengthOf, LivePlays, LOSS_MAX_S, nativeHook, sameFormat, QUALITY_SWITCH_S, SWITCH_MIN_S } from './engine.js';
 import { licence } from './keys.js';
-import { LiveEngine, liveShare, LiveSpan, liveTime } from './live-engine.js';
+import { LiveEngine, liveShare, LiveSpan, liveTime, LIVE_NEAR_S } from './live-engine.js';
 import { leaveFor, leavesNow, leaveSoon, letGoLeft, OFF_START_S, pauseVideo, pictureKind, playVideo, releasePipeline, replacesPipeline, seeksNext, unleave } from './pipeline.js';
 import { note, ranges } from './play-log.js';
 import { problem, quiet, rawOf } from '../core/problems.js';
@@ -6941,14 +6941,17 @@ export class OwnPlayer {
      * small or old TV (its memory: the owner's decision of 2026-12-06, issue #21), nor for a quality picked by hand, nor
      * a copy-protected list (the guest's plays on), nor where nobody is signed in (the script would be started for a
      * refusal: someoneSignedIn). Where the answer does not come it is not asked again for a while (noOfferUntil, as
-     * soundAhead). Told as a start's picture moves: any other video returns at its first tests, with nothing made */
+     * soundAhead). Told as a start's picture moves: any other video returns at its first tests, with nothing made.
+     * A guest's live stream too (issue #73: H.264 to 1080p alone where the stream has 4K, api/streams.ts liveShort): where
+     * the account's list is higher, it starts anew by it at its head, as where a guest's is refused; not after a switch
+     * of ways in this start (the account's may be what failed) */
     private fullerLater(): void {
         var want = this.want;
         var s = this.streams;
         // (the cheap test first: nearly every list is whole. Not on Android until seen there: its own player's start anew
-        // in the middle of a video was measured on no Android device)
+        // in the middle of a video was measured on no Android device; a live stream's is the ladder's own there already)
         if (!want || !s || !s.short || want.picked || want.shorts || this.peek || this.fullerAsked === want.id ||
-            !moreSignedIn(s) || !shortList(s) || smallTv() || android() || Date.now() < noOfferUntil) {
+            byAccount(s) || s.only || (s.live ? this.tries.switched : android()) || !shortList(s) || smallTv() || Date.now() < noOfferUntil) {
             return;
         }
         var self = this;
@@ -6968,6 +6971,12 @@ export class OwnPlayer {
             // nor at the video's end, Up next's video loaded paused in the element meanwhile)
             if (self.want !== playing || self.streams !== guest || playing.picked || self.video.ended || self.upNext.counting) {
                 note('fuller', id + ': the account\'s list came, no longer asked for');
+                return;
+            }
+            // (a live stream starts anew at its head: not where the viewer paused it or went back in it meanwhile)
+            var span = self.liveSpan();
+            if (guest.live && (self.held || !span || span.edge - span.at >= LIVE_NEAR_S)) {
+                note('fuller', id + ': the account\'s list came, the live stream paused or behind its head: the guest\'s plays on');
                 return;
             }
             if (signedIn.drm) {

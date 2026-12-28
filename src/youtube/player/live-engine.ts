@@ -61,7 +61,7 @@ var SOUND_SLACK_S = BEHIND_S / 2;
 /** A request for the next segment waits until YouTube has made it (~5 s) */
 var TIMEOUT_MS = 30000;
 /** Within this of the head (s) the time reads LIVE */
-var LIVE_NEAR_S = 25;
+export var LIVE_NEAR_S = 25;
 /** A playhead this much further behind than a start plays (s; a stall) catches up (keepUp) */
 var CATCH_UP_S = 15;
 /** A start fetched ahead is taken this long (ms): the head moves on a segment each ~5 s */
