@@ -45,7 +45,7 @@ import { forgetSpeeds, keptCount, KeptSpeed, keptSpeeds, setKeptSpeed, speedChan
 import { AI_NAME, BOOSTS, CAPTION_SIZES, Choice, CLOCK_STYLES, Choices, ChoiceSetting, HIGHEST, HomeRow, MARGINS, prefDefault, prefs, Prefs, setNames, setPref, Value, VOLUMES, JUMPS } from '../api/prefs.js';
 import { keyName, shortcutOf, shortcuts } from '../api/shortcuts.js';
 import { PARTS } from '../api/sponsorblock.js';
-import { codecPlays, codecUntried, hdrBlocked, hdrState, routeState, smallScreen, soundName, soundPlays, SOUNDS } from '../api/streams.js';
+import { codecPlays, codecUntried, hdrBlocked, hdrState, routeState, smallScreen, soundName, soundPlays, SOUNDS, shellSound } from '../api/streams.js';
 import { appKind, appVersion, checkAgain, hasVersionCheck, legacyFits, newerVersion, STANDARD, updateNow, WITH_LEGACY } from '../api/update.js';
 import { account } from '../api/youtube.js';
 import { apply, askToClear } from '../ui/account.js';
@@ -1201,7 +1201,9 @@ export function soundChoices(): Choice[] {
     var without = tr('a video without it plays as with Auto');
     var surround = prefs().sabr ? tr('surround sound; a video without it plays with AAC') :
         tr('requires SABR: only SABR has this sound, so while it is chosen videos are fetched by SABR, which starts a bit slower; a video without it plays with AAC');
-    return ([{ value: 'auto', name: tr('Auto'), note: tr('Dolby Digital 5.1 where a video has it, else AAC') }] as Choice[]).concat(SOUNDS.map(function (sound) {
+    // (Dolby that Android's own player alone plays is never Auto's: api/streams.ts shellSound)
+    var auto = shellSound('ac3') && soundPlays('ac3') ? tr('AAC; Dolby sound plays only when you choose it here') : tr('Dolby Digital 5.1 where a video has it, else AAC');
+    return ([{ value: 'auto', name: tr('Auto'), note: auto }] as Choice[]).concat(SOUNDS.map(function (sound) {
         return !soundPlays(sound) ? { value: sound, name: soundName(sound), note: tr('this TV cannot play it'), off: true } :
             { value: sound, name: soundName(sound), note: sound === 'aac' || sound === 'opus' ? without : surround };
     }));

@@ -48,7 +48,7 @@ import { restartPage } from '../api/youtube.js';
 import { Replays, replays } from '../api/replays.js';
 import { Segment, segmentAt, segmentName, segments, skippedText } from '../api/sponsorblock.js';
 import { WatchReport } from '../api/stats.js';
-import { saidBy, saidOfVideo, botRefused, refusal, onlyYouTubePlays, protectedOnly, startedAhead, askAnew, Drm, Asking, audioOf, AudioTrack, copyIn, boostFor, signedInFirst, soundFailed, SOUNDS, someoneSignedIn, soundSignedIn, soundName, soundOf, stereoSound, stableFor, linesFor, linesOf, reachOf, readAs, Caption, captionIn, captionList, codecName, hdrOf, learnMethod, forgetGuestStreams, forgetOtherStreams, forgetStreams, Format, guestCut, guestCutAt, guestCutPassed, guestCutSeen, GUEST_LIVE_PLAYED_S, guestLivePlayed, guestLiveSeen, liveByAccount, kindOf, noneCanPlay, NoStreams, patient, pickFormat, playableStreams, preferred, hdrFailed, av1Told, onAv1Try, keeps, reread, reasonInLanguage, Sabr, sabrStreams, shortList, shortOf, streamsNow, startTrack, Storyboard, storyboardFrame, streamsBy, Streams, streamsFailure, stuckFor, switchedToSabr, unanswered, Upcoming, RATE_SURE, triedOut, shortsCodec } from '../api/streams.js';
+import { saidBy, saidOfVideo, botRefused, refusal, onlyYouTubePlays, protectedOnly, startedAhead, askAnew, Drm, Asking, audioOf, AudioTrack, copyIn, boostFor, signedInFirst, soundFailed, SOUNDS, someoneSignedIn, soundSignedIn, soundName, soundOf, stereoSound, stableFor, linesFor, linesOf, reachOf, readAs, Caption, captionIn, captionList, codecName, hdrOf, learnMethod, forgetGuestStreams, forgetOtherStreams, forgetStreams, Format, guestCut, guestCutAt, guestCutPassed, guestCutSeen, GUEST_LIVE_PLAYED_S, guestLivePlayed, guestLiveSeen, liveByAccount, kindOf, noneCanPlay, NoStreams, patient, pickFormat, playableStreams, preferred, hdrFailed, av1Told, onAv1Try, keeps, reread, reasonInLanguage, Sabr, sabrStreams, shortList, shortOf, streamsNow, startTrack, Storyboard, storyboardFrame, streamsBy, Streams, streamsFailure, stuckFor, switchedToSabr, unanswered, Upcoming, RATE_SURE, triedOut, shortsCodec, shellSound } from '../api/streams.js';
 import { answerAnew, setLineDown } from '../api/youtube.js';
 import { watchLaterAdd, watchLaterRemove } from '../api/menu.js';
 import { channelPicture, run, watchIn, watchInfo, WatchInfo } from '../api/watch.js';
@@ -364,7 +364,8 @@ interface Taken {
     engine: Engine;
     /** A preview's: its video's loaded ahead (ready), standing where its start would be before it shows */
     ahead?: boolean;
-    /** A preview's: the picture alone (peekStart), so no start plays on in it (peekTaken) */
+    /** A preview's: the picture alone, or in another sound than a start's (peekStart), so no start plays on in it
+     * (peekTaken) */
     silent?: boolean;
 }
 
@@ -1443,19 +1444,21 @@ export class OwnPlayer {
      * Without sound on webOS 1-2 only the picture is loaded: their old player plays a muted video's sound all the same, at
      * volume 0 too (issue #20: a 2014 LG, webOS 1.4), and gets silence made here in its place (silence.ts). So none loaded ahead is
      * taken, OK starts the video anew where the preview was, and a live stream or a protected video (their engines play both or none) is left as its tile's picture.
-     * False: none plays */
+     * Without sound, Dolby that may go to the receiver as it is (shellOnly), which may not heed the player's volume, is played
+     * in AAC, and OK starts the video anew likewise. False: none plays */
     peekStart(id: string, s: Streams, video: Format, target: Format, audio: AudioTrack, from: number, rect: Box, sound: boolean, stopped: (ended: boolean) => void,
         look: PeekLook, picture?: string): boolean {
         var silent = !sound && oldEngine();
         if (this.want || silent && (s.live || s.drm)) {
             return false;
         }
+        var plain = !sound && shellOnly(audioOf(audio));
         this.takeVolume();
         this.peekStop();
         // Its video loaded ahead (ready) plays here as it is, at the start's quality for as long as the preview plays
         // (a lower picture put in its buffer could not be taken back once the TV holds it, and would show after an
         // OK); another one loaded ahead, or the closed one kept, goes
-        var ahead = !silent && this.primed && this.primed.kind === 'ahead' && this.primed.id === id ? this.primed : null;
+        var ahead = !silent && !plain && this.primed && this.primed.kind === 'ahead' && this.primed.id === id ? this.primed : null;
         // (not one loaded in a sound of another type than Settings name now: primedFor)
         if (ahead && primedSound(ahead) === null) {
             ahead = null;
@@ -1473,11 +1476,11 @@ export class OwnPlayer {
         }
         var engine: Engine = ahead ? ahead.engine : engineFor(this.video, s, function (why) { self.engineFailed(engine, why); });
         this.peek = ahead ? { id: id, streams: ahead.streams, video: ahead.video, target: ahead.target, audio: ahead.audio, engine: engine, ahead: true } :
-            { id: id, streams: s, video: video, target: target, audio: audio, engine: engine, silent: silent };
+            { id: id, streams: s, video: video, target: target, audio: audio, engine: engine, silent: silent || plain };
         note('preview', id + (ahead ? ' (loaded ahead)' : silent ? ' (the picture alone)' : ''));
         this.peekShow(rect, sound, stopped, look, picture || '');
         if (!ahead) {
-            engine.load(video, audioOf(audio), from, true, silent);
+            engine.load(video, audioOf(audio, plain ? 'aac' : ''), from, true, silent);
         }
         playVideo(this.video);
         return true;
@@ -1485,7 +1488,7 @@ export class OwnPlayer {
 
     /** The closed video kept loaded (id) plays on as a preview at rect from where it was closed, at its quality (a
      * playlist's frame after Back); it stays the video to resume (OK takes the preview over with its choices: comeBack);
-     * false: not kept, or to be silent on webOS 1-2, which it would not be (peekStart): kept as it is */
+     * false: not kept, or to be silent on webOS 1-2 or in Dolby, which it would not be (peekStart): kept as it is */
     peekKept(id: string, rect: Box, sound: boolean, stopped: (ended: boolean) => void, look: PeekLook): boolean {
         var kept = !this.want && (sound || !oldEngine()) && this.primed && this.primed.kind === 'left' && this.primed.id === id ? this.primed : null;
         // (its sound as primedFor's: Settings' sound changed while it was kept)
@@ -1494,6 +1497,9 @@ export class OwnPlayer {
             if (kept) {
                 this.dropPrimed();
             }
+            return false;
+        }
+        if (!sound && shellOnly(audioOf(kept.audio, keptSound))) {
             return false;
         }
         this.peekStop();
@@ -2492,8 +2498,14 @@ export class OwnPlayer {
 
     /** Whether video id of streams s (a Short's: shorts) starts at the pace in force (pace.ts): at its starting speed's
      * (startingSpeed, paceAt), so that one loaded at it is its start's (a preview, one loaded ahead or paused: start,
-     * prime, ready; heads: startsPaced) */
+     * prime, ready; heads: startsPaced). On Android not one loaded in Dolby whose start is at a speed (soundIn) */
     paced(id: string, s: Streams, shorts?: boolean): boolean {
+        if (!rescales() && !shorts && !atNormalSpeed(s) && this.startingSpeed(id, s.channelId) !== 1) {
+            var formats = startFormats(s);
+            if (formats && shellOnly(formats.audio)) {
+                return false;
+            }
+        }
         return Math.abs(this.paceAt(this.startingSpeed(id, s.channelId), s, shorts) / pace() - 1) < 0.01;
     }
 
@@ -6501,6 +6513,7 @@ export class OwnPlayer {
         var v = this.video;
         clearTimeout(this.speedTimer);
         rate = this.speedWorks === false ? 1 : nearestSpeed(rate);
+        var was = this.audioFormat();
         this.speed = rate;
         this.speedDefault = prefs().speed;
         // (set before its streams came, a phone's or a key's: its start leaves it)
@@ -6519,6 +6532,11 @@ export class OwnPlayer {
         }
         // (no video open: the speed is for the next; a tile's preview in the element plays at normal speed)
         v.defaultPlaybackRate = v.playbackRate = this.want ? this.playbackSpeed : 1;
+        // (Dolby to AAC at a speed, and back at normal: soundIn)
+        var sounds = this.audioFormat();
+        if (this.audioTrack && was && sounds && sounds.mime !== was.mime) {
+            this.pickAudio(this.audioTrack, was);
+        }
         if (Math.abs(rate - 1) >= SPEED_CHECK_LEAST && this.speedWorks === null && this.want) {
             this.checkSpeed(rate, SPEED_TRIES);
         }
@@ -7183,9 +7201,12 @@ export class OwnPlayer {
         return this.audioTrack ? this.soundIn(this.audioTrack) : null;
     }
 
-    /** The format of track to play: in the sound kept (soundKept) where it has it, else in Settings' (audioOf) */
+    /** The format of track to play: in the sound kept (soundKept) where it has it, else in Settings' (audioOf). At a
+     * speed on Android in AAC where that is Dolby which may go to the receiver as it is (shellOnly): it plays at normal
+     * speed only, the picture with it */
     private soundIn(track: AudioTrack): Format {
-        return audioOf(track, this.soundKept);
+        var f = audioOf(track, this.soundKept);
+        return this.elementRate() !== 1 && shellOnly(f) ? audioOf(track, 'aac') : f;
     }
 
     /** Start position for t: past a skip segment containing t (e.g. an intro at 0), if the segments are known by then
@@ -8118,6 +8139,11 @@ interface Source {
 /** A sound format for the Error log: its itag, and the copy it is */
 function soundCopy(f: Format): string {
     return f.itag + (f.boost ? ' (Voice boost)' : f.drc ? ' (stable volume)' : '');
+}
+
+/** Whether a sound format is Dolby that Android's own player alone plays here (api/streams.ts shellSound) */
+function shellOnly(f: Format): boolean {
+    return shellSound(soundOf(f.mime, f.channels || 2));
 }
 
 /** Whether a video's signed-in streams may have more for its sound than s: s a guest's, not live, and the other

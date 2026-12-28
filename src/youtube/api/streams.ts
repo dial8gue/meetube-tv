@@ -2111,7 +2111,7 @@ export function streamsOf(reply: any, sabr?: boolean, only?: (f: any) => boolean
             /^((video|audio)\/mp4;|video\/webm; codecs="vp0?9[".]|audio\/webm; codecs="opus")/.test(f.mimeType || '') &&
             // (an HDR format in a range the app can name; the device is asked about it with its range: supported.
             // Whether Settings want HDR, and YouTube's upscaled copies, is decided over what is kept here: chosen)
-            eotfOf(f) !== ODD_RANGE && shown(f) && supported(f);
+            eotfOf(f) !== ODD_RANGE && shown(f) && (supported(f) || shellPlays(f.mimeType));
     });
     // VP9 before AV1 before H.264 at the same height and frame rate: VP9 goes up to 4K, so most videos use one codec
     // and the TV's pipeline can be reused for the next video (a codec change tears it down: player/pipeline.ts); AV1
@@ -2212,7 +2212,46 @@ export function soundName(sound: string): string {
  * (chosen all the same, videos play as with Auto: audioOf) */
 export function soundPlays(sound: string): boolean {
     var mime = SOUND_SAMPLES[sound];
-    return !!mime && supported({ mimeType: mime });
+    return !!mime && (supported({ mimeType: mime }) || shellPlays(mime));
+}
+
+/** The shell's answers for Dolby sound by codec (shellPlays), asked once each; again as the app comes back to the front
+ * (soundsAgain) */
+var shellSounds: { [codec: string]: boolean } = {};
+
+/** Whether Android's own player plays an audio format in Dolby Digital or Dolby Digital Plus (issue #39): the web
+ * view's Media Source, which supported asks, takes neither on most devices, though that player passes them on to a
+ * receiver or decodes them. Only where that player is there and on in Settings, as for HDR (hdrHere) */
+function shellPlays(mime: string): boolean {
+    var codec = (/^audio\/mp4; codecs="(ac-3|ec-3)"/.exec(mime) || [])[1];
+    var shell = codec && typeof window !== 'undefined' ? android() : null;
+    if (!shell || !shell.playsSound || !hdrHere(prefs())) {
+        return false;
+    }
+    if (shellSounds[codec] === undefined) {
+        shellSounds[codec] = shell.playsSound(codec);
+    }
+    return shellSounds[codec];
+}
+
+/** Whether sound (one of SOUNDS) is one the web view does not play and Android's own player may (shellPlays). Such a
+ * sound may go to the receiver as it is, out of the app's hands: no speed but normal, no volume of the app's and none
+ * of its sound effects. So it plays only where it was chosen, never by Auto (played), and not at a speed or in a preview
+ * without sound (player/own-player.ts) */
+export function shellSound(sound: string): boolean {
+    return (sound === 'ac3' || sound === 'eac3') && typeof window !== 'undefined' && !!android() && !supported({ mimeType: SOUND_SAMPLES[sound] });
+}
+
+/** Android, the app back in front: the shell's answers for Dolby sound asked again where they were asked (the receiver
+ * switched on or off, or another output, meanwhile). Whether one changed */
+function soundsAgain(shell: AndroidShell): boolean {
+    var changed = false;
+    for (var codec in shellSounds) {
+        var now = shell.playsSound!(codec);
+        changed = changed || now !== shellSounds[codec];
+        shellSounds[codec] = now;
+    }
+    return changed;
 }
 
 /** Whether Settings ask for sound only signed-in streams have: Voice boost, or a surround codec the device plays */
@@ -2238,15 +2277,16 @@ var failed: { [sound: string]: boolean } = {};
 
 /** The sound a track plays in: kept's where given and the track has it (a sound a handover kept: own-player.ts
  * soundKept); else the one Settings › Audio codec chose where the track has it; else Auto's: Dolby Digital 5.1 where
- * it has it (as YouTube's TV app takes it first), else stereo AAC, else what there is. None that failed in this run
- * while another is left */
+ * it has it (as YouTube's TV app takes it first; not where Android's own player alone plays it: shellSound), else
+ * stereo AAC, else what there is. None that failed in this run while another is left, nor one the output no longer
+ * takes */
 function played(track: AudioTrack, kept?: string): SoundFormats {
     var want: string = prefs().sound;
-    var order = (kept ? [kept] : []).concat(want === 'auto' ? [] : [want], ['ac3', 'aac'], SOUNDS);
+    var order = (kept ? [kept] : []).concat(want === 'auto' ? [] : [want], shellSound('ac3') ? ['aac'] : ['ac3', 'aac'], SOUNDS);
     var first: SoundFormats | null = null;
     for (var i = 0; i < order.length; i++) {
         var has = track.sounds[order[i]];
-        if (has && !failed[order[i]]) {
+        if (has && !failed[order[i]] && (!shellSound(order[i]) || soundPlays(order[i]))) {
             return has;
         }
         first = first || has || null;
@@ -2331,7 +2371,7 @@ export function soundFailed(track: AudioTrack, playing: Format): boolean {
 
 /** Per audio track its formats by sound (soundOf), in each the best bitrate (itag 140 over 139), the best
  * stable-volume one (isDrc; none in surround: as YouTube's "Unavailable with surround sound") and the best Voice boost
- * one (xtags vb); format, stable and stereo as Auto plays them (Dolby Digital over AAC); the original first, then dubs
+ * one (xtags vb); format, stable and stereo as Auto plays them (Dolby Digital over AAC: played); the original first, then dubs
  * by name */
 function audioTracks(formats: any[]): AudioTrack[] {
     var tracks: { [id: string]: AudioTrack } = {};
@@ -2367,7 +2407,7 @@ function audioTracks(formats: any[]): AudioTrack[] {
             }
         }
         var aac = t.sounds.aac;
-        var auto = t.sounds.ac3 || aac || t.sounds[SOUNDS.filter(function (sound) { return !!t.sounds[sound]; })[0]];
+        var auto = !shellSound('ac3') && t.sounds.ac3 || aac || t.sounds[SOUNDS.filter(function (sound) { return !!t.sounds[sound]; })[0]];
         if (auto) {
             t.format = auto.format;
             t.stable = auto.stable;
@@ -2733,9 +2773,13 @@ function screenShows(shell: AndroidShell, eotf: string): boolean {
 
 /** Android, the app back in front: the screen's ranges asked again where they were asked before (another TV, or the
  * same one's HDR switched in its settings, meanwhile); where they changed, the answers so far and the streams kept are
- * let go, as takeScreenHdr does. One call of the shell's, nothing where they were never asked; none on webOS */
+ * let go, as takeScreenHdr does. One call of the shell's, nothing where they were never asked; none on webOS. The Dolby
+ * sound its output takes the same (soundsAgain) */
 export function screenAgain(): void {
     var shell = android();
+    if (shell && soundsAgain(shell)) {
+        forgetAnswers();
+    }
     if (!shell || ranges === null) {
         return;
     }

@@ -658,6 +658,7 @@
   "surround sound; a video without it plays with AAC": "об’ємний звук; відео без нього відтворюється з AAC",
   "requires SABR: only SABR has this sound, so while it is chosen videos are fetched by SABR, which starts a bit slower; a video without it plays with AAC": "потребує SABR: цей звук є лише в SABR, тож поки його вибрано, відео отримуються через SABR, який запускається трохи повільніше; відео без нього відтворюється з AAC",
   "Dolby Digital 5.1 where a video has it, else AAC": "Dolby Digital 5.1, якщо він є у відео, інакше AAC",
+  "AAC; Dolby sound plays only when you choose it here": "AAC; звук Dolby вмикається, лише якщо вибрати його тут",
   "Next in a playlist": "Наступне з плейлиста",
   "When a video from a playlist ends in MeeTube's player, the next one in it plays, whatever Autoplay says": "Коли відео з плейлиста закінчується в плеєрі MeeTube, запускається наступне з нього, незалежно від автовідтворення",
   "Playlist in the player": "Плейлист у плеєрі",

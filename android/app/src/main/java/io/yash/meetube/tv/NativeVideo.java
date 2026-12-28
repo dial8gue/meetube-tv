@@ -33,7 +33,9 @@ import android.widget.FrameLayout;
 
 import androidx.media3.common.AudioAttributes;
 import androidx.media3.common.C;
+import androidx.media3.common.Format;
 import androidx.media3.common.MediaItem;
+import androidx.media3.common.MimeTypes;
 import androidx.media3.common.Timeline;
 import androidx.media3.common.PlaybackException;
 import androidx.media3.common.PlaybackParameters;
@@ -45,6 +47,7 @@ import androidx.media3.datasource.okhttp.OkHttpDataSource;
 import androidx.media3.exoplayer.DecoderCounters;
 import androidx.media3.common.audio.AudioProcessor;
 import androidx.media3.exoplayer.DefaultRenderersFactory;
+import androidx.media3.exoplayer.audio.AudioCapabilities;
 import androidx.media3.exoplayer.audio.AudioSink;
 import androidx.media3.exoplayer.audio.DefaultAudioSink;
 import androidx.media3.exoplayer.audio.DefaultAudioTrackBufferSizeProvider;
@@ -99,6 +102,8 @@ public final class NativeVideo implements MainActivity.Extra, Ranged.Table {
     private static final long RETRY_MOST_MS = 3000;
     /** Cap on the sound card buffer: a new one is made on every seek and sound starts only once it is full (issue #36) */
     private static final int PCM_BUFFER_US = 150_000;
+    /** What the player's sound is to Android: a film's (what the output takes is asked for the same: playsSound) */
+    private static final AudioAttributes SOUND = new AudioAttributes.Builder().setUsage(C.USAGE_MEDIA).setContentType(C.AUDIO_CONTENT_TYPE_MOVIE).build();
     private static final SecureRandom RANDOM = new SecureRandom();
     /** A licence the page is asked for is waited for this long (ms): two requests to YouTube's licence service */
     private static final long LICENCE_MS = 20000;
@@ -329,6 +334,24 @@ public final class NativeVideo implements MainActivity.Extra, Ranged.Table {
         }, "meetube-keys-release").start();
     }
 
+    /** Whether the player plays Dolby Digital (ac-3) or Dolby Digital Plus (ec-3) in 5.1 here, as its renderer decides
+     * it: the sound output in use now (a receiver or TV on HDMI, as it says itself) takes it as it is, or the device
+     * has a decoder for it. Any thread */
+    static boolean playsSound(Context context, String codec) {
+        String type = codec.equals("ac-3") ? MimeTypes.AUDIO_AC3 : codec.equals("ec-3") ? MimeTypes.AUDIO_E_AC3 : null;
+        if (type == null) {
+            return false;
+        }
+        try {
+            return AudioCapabilities.getCapabilities(context, SOUND, null).isPassthroughPlaybackSupported(
+                    new Format.Builder().setSampleMimeType(type).setChannelCount(6).setSampleRate(48000).build(), SOUND)
+                    || !MediaCodecUtil.getDecoderInfos(type, false, false).isEmpty();
+        } catch (MediaCodecUtil.DecoderQueryException | RuntimeException e) {
+            // (not told: as a device that does not play it)
+            return false;
+        }
+    }
+
     /** The player itself, on whichever thread comes first (the one of its own a moment after the app's start, or the
      * app's at a video handed over before that), once. The decoders the device has are looked up with it, off the
      * first start's way */
@@ -389,7 +412,7 @@ public final class NativeVideo implements MainActivity.Extra, Ranged.Table {
         };
         back.addOnLayoutChangeListener(resized);
         web.addOnLayoutChangeListener(resized);
-        player.setAudioAttributes(new AudioAttributes.Builder().setUsage(C.USAGE_MEDIA).setContentType(C.AUDIO_CONTENT_TYPE_MOVIE).build(), true);
+        player.setAudioAttributes(SOUND, true);
         player.setVideoSurfaceView(surface);
         // (on the app's thread, the player's: the equalizer goes onto its audio session)
         effects.session(player.getAudioSessionId());

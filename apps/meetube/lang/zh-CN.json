@@ -799,6 +799,7 @@
   "surround sound; a video without it plays with AAC": "环绕声；不支持时使用 AAC",
   "requires SABR: only SABR has this sound, so while it is chosen videos are fetched by SABR, which starts a bit slower; a video without it plays with AAC": "需要 SABR：仅 SABR 提供此音频格式，选择后通过 SABR 获取视频，启动稍慢；不支持时使用 AAC",
   "Dolby Digital 5.1 where a video has it, else AAC": "视频支持时使用 Dolby Digital 5.1，否则使用 AAC",
+  "AAC; Dolby sound plays only when you choose it here": "AAC；仅当您在此处选择时才播放 Dolby 声音",
   "Next in a playlist": "播放列表中的下一个视频",
   "When a video from a playlist ends in MeeTube's player, the next one in it plays, whatever Autoplay says": "MeeTube 播放器中来自播放列表的视频结束时，无论自动播放如何设置，都播放列表中的下一个视频",
   "Playlist in the player": "播放器中的播放列表",
