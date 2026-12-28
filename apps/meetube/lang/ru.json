@@ -1602,7 +1602,7 @@
   "Signed out of Yandex": "Выход из Яндекса выполнен",
   "silent": "без звука",
   "Sound when ready": "Звук готовности",
-  "A short sound when a translation Yandex had to make is ready (not for videos it has translated before)": "Короткий звук, когда готов перевод, который Яндексу пришлось делать (не для уже переведённых видео)",
+  "A short sound when the translation is ready": "Короткий звук, когда готов перевод",
   "a short sound plays": "звучит короткий сигнал",
   "no sound": "без звука",
   "Signing in to Yandex…": "Входим в Яндекс…",
