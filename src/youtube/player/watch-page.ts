@@ -380,7 +380,7 @@ export class WatchPage {
             kept('chat', function () { return !!(self.info && self.info.chat); }));
         // (Yandex's voice-over: where Settings has it, for a video it is made for)
         add(group, this.voiceButton, function () { self.actions.voice(); self.drawVoice(); },
-            function () { return self.actions.voiceState() !== null; });
+            kept('voice', function () { return self.actions.voiceState() !== null; }));
         // Last in the group, as on YouTube
         add(group, this.subtitlesButton, function () { self.actions.subtitles(); }, kept('subtitles'));
         right.appendChild(group);
