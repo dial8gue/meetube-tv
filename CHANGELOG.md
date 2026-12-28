@@ -9,7 +9,7 @@ Every MeeTube TV release, newest first. The phone app has its own changelog in [
 
 | Version | Released | Highlights |
 | :-- | :-- | :-- |
-| [**2.1.60**](#2160) | 2026-12-28 | Yandex voice-over, updates from github.com/dial8gue/meetube-tv |
+| [**2.2.60**](#2260) | 2026-12-28 | Yandex voice-over on top of 2.2.0, updates from github.com/dial8gue/meetube-tv |
 | [**2.2.0**](#220) | 2026-12-28 | A compact sidebar, 30 or 60 fps kept, times in descriptions, a faster Legacy |
 | [**2.1.6**](#216) | 2026-12-24 | Downloads to watch with no internet, Trending back in Legacy, smoother live streams |
 | [**2.1.5**](#215) | 2026-12-23 | New videos right away, your quality stays, builds for older, LG and Samsung TVs |
@@ -30,7 +30,7 @@ Every MeeTube TV release, newest first. The phone app has its own changelog in [
 | [**0.0.1** Beta](#001-beta) | 2026-11-03 | First beta |
 
 
-## 2.1.60
+## 2.2.60
 
 > **Yandex voice-over**<br>
 > 📅 2026-12-28
@@ -38,9 +38,17 @@ Every MeeTube TV release, newest first. The phone app has its own changelog in [
 ### New
 
 - **Yandex voice-over**: Yandex translates the video and speaks the translation over it, with the video's own sound lowered. Turn it on in Settings, Add-ons, Yandex voice-over, then press the translate button under a video.
-- **Lively voices** with a Yandex account: sign in with your phone by a code to scan, then type the 7-digit code Yandex shows.
+- **Lively voices** with a Yandex account: sign in on Yandex's own page on the TV, by scanning its QR code with your phone or with your login. No code to type.
 - **Yandex's subtitles** in the language of the translation, as a choice of the player's Subtitles.
+- **Ready sound**: an optional short chime when a translation Yandex had to make is ready.
+- Videos already in the language of the translation are skipped.
 - Its own app beside MeeTube TV (com.dial8gue.meetube), updated from github.com/dial8gue/meetube-tv.
+- Everything new in MeeTube TV 2.2.0.
+
+### Fixed
+
+- Home screens no longer turn HDR-bright while browsing on Android.
+
 ## 2.2.0
 
 > **A compact sidebar, and a player that does what you expect**<br>
