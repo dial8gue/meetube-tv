@@ -276,6 +276,8 @@ html, body { background: #0f0f0f; }
    its picture on a dark fade, kept dark on a light page (tools/light_theme.mjs OVER), its length at the top meanwhile.
    A key changes the focused tile's class alone: nothing is laid out anew but those two tiles' text. Movies' posters
    (bd-row--wide) keep their own words over their focused poster */
+.bd-tile-views { display: inline-block; width: .85em; height: .85em; margin-right: .3em; vertical-align: -.08em; }
+.bd-tile-views svg { display: block; }
 .bd-page--title .bd-tile-line, .bd-page--bare .bd-tile-line, .bd-page--bare .bd-tile-title { display: none; }
 .bd-page--bare .bd-row:not(.bd-row--wide) .bd-tile--focused .bd-tile-title { display: block; position: absolute; left: 0; right: 0; bottom: 0; z-index: 1; margin: 0;
     padding: 0 10px 8px; white-space: nowrap; text-overflow: ellipsis; color: #f1f1f1; }

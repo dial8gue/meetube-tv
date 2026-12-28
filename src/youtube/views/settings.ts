@@ -1865,6 +1865,7 @@ function meetube(pages: StartPage[], more: (pref: LanguagePref) => void, chat: (
             ]),
             // (the screens draw their rows again as they show next: api/filters.ts stampedOn; the player's with its next video)
             pref(tr('Views on tiles'), tr('The channel, views and age under a tile'), pic('send_feedback'), 'tileViews', [
+                { value: 'icon', name: tr('With an icon'), note: '\u25b7 ' + shortCount(20000) },
                 { value: 'word', name: tr('With the word'), note: trn(VIEWS, 20000, shortCount(20000)) },
                 { value: 'number', name: tr('Number only'), note: shortCount(20000) },
                 { value: 'hidden', name: tr('Hidden'), note: '' }

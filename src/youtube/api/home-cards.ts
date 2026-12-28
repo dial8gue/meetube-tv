@@ -11,7 +11,7 @@
 
 import { android } from '../core/platform.js';
 import { load, loadRaw, save } from '../core/store.js';
-import { viewsLine } from './dislikes.js';
+import { VIEWS_ICON, viewsLine } from './dislikes.js';
 import { DOT, dots, Video } from './feed.js';
 import { seconds } from './filters.js';
 import { accountInUse, ownKey, prefs } from './prefs.js';
@@ -78,7 +78,9 @@ export function homeVideo(v: Video): HomeVideo {
     var channel = v.channel.split('\u00a0')[0].split(DOT)[0].trim();
     // (its views as Settings has the tiles' lines, a live one's viewers as they are: views/tiles.ts)
     var counts = !v.live && !v.upcoming && !v.movie;
-    var line = [counts ? viewsLine(v.channel, true) : v.channel, counts ? viewsLine(v.info) : v.info].join(DOT);
+    var line = [counts ? viewsLine(v.channel, true) : v.channel, counts ? viewsLine(v.info) : v.info].join(DOT)
+        // (the TV's own home screen draws text alone)
+        .replace(VIEWS_ICON, '');
     return { id: v.id, title: v.title, channel: channel, whole: v.live || v.upcoming ? 0 : seconds(v.length || ''),
         line: dots(line.split(/\s*\u2022\s*|\s{2,}/)) };
 }
