@@ -12,7 +12,7 @@ folder and CLAUDE.md). Never change it from here.
 - `legacy` = yashoncode/meetube branch `tv`, where the TV app lived until 2026-11-14 (releases tv-v0.0.1-beta
   to tv-v1.1.0 are there). The 1.x app (Java) is Legacy mode now (below).
 - `web` (local remote, the web app credited in the README): its new commits are synced in by hand. Last synced:
-  `6a1bcd8b` (its 0.1.407), on 2026-12-24. Method: `.git/web-sync/maptree.py` maps each new commit's tree to our
+  `059422ea` (its 0.1.408), on 2026-12-28. Method: `.git/web-sync/maptree.py` maps each new commit's tree to our
   package and names, the mapped commits are chained on the last one, and each is cherry-picked with `--no-commit`.
   Ours always wins for the updater (`api/update.ts`, `Updater.java`), logos, banner, theme and version; the
   web app's own updater, Homebrew and GitHub texts never come in. No commit, changelog or comment names it.
