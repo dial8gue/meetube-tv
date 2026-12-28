@@ -2218,6 +2218,11 @@ export class OwnPlayer {
         }
         switch (code) {
             case KEY.BACK:
+                // (paused with the info bar up: the picture alone first, as in YouTube's app)
+                if (this.moving && this.video.paused && !this.video.ended && this.osd.shown) {
+                    this.osd.hide();
+                    return true;
+                }
                 // (Settings > Playback > Back twice to leave: a video that plays or is paused, not one starting or ended)
                 if (prefs().backTwice && this.moving && !this.video.ended) {
                     if (!freshPress()) {
