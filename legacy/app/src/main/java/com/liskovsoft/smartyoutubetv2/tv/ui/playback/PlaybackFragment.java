@@ -551,7 +551,7 @@ public class PlaybackFragment extends SeekModePlaybackFragment implements Playba
         }
 
         if (mDebugInfoManager == null) {
-            mDebugInfoManager = new DebugInfoManager(getView().findViewById(R.id.debug_view_group), mPlayer, mPlayerInitializer);
+            mDebugInfoManager = new DebugInfoManager(getView().findViewById(R.id.debug_view_group), mPlayer, mPlayerInitializer, mExoPlayerController);
         }
     }
 
@@ -907,6 +907,13 @@ public class PlaybackFragment extends SeekModePlaybackFragment implements Playba
             result = TextUtils.concat(result, " ", Video.TERTIARY_TEXT_DELIM, " ", video.dislikeCount, Helpers.NON_BREAKING_SPACE, icon(R.drawable.player_ic_dislike, Helpers.THUMB_DOWN));
         }
 
+        // Always, unlike the likes and dislikes (Show likes/dislikes count). Before the subscribers: the modern player cuts
+        // the end of a line too long to fit. Kept in one piece where the count has a space (e.g. "1,1 тыс.").
+        if (getContext() != null && video.commentCount != null) {
+            result = TextUtils.concat(result, " ", Video.TERTIARY_TEXT_DELIM, " ", video.commentCount.replace(" ", Helpers.NON_BREAKING_SPACE),
+                    Helpers.NON_BREAKING_SPACE, Helpers.SPEECH_BALLOON);
+        }
+
         if (getContext() != null && video.subscriberCount != null) {
             result = TextUtils.concat(result, " ", Video.TERTIARY_TEXT_DELIM, " ", video.subscriberCount.replace(" ", Helpers.NON_BREAKING_SPACE));
         }
@@ -1035,6 +1042,11 @@ public class PlaybackFragment extends SeekModePlaybackFragment implements Playba
     }
 
     @Override
+    public boolean refreshSabr(MediaItemFormatInfo formatInfo) {
+        return mExoPlayerController != null && mExoPlayerController.refreshSabr(formatInfo);
+    }
+
+    @Override
     public void openDash(MediaItemFormatInfo formatInfo) {
         mExoPlayerController.openDash(formatInfo);
     }
@@ -1070,6 +1082,11 @@ public class PlaybackFragment extends SeekModePlaybackFragment implements Playba
     }
 
     @Override
+    public int getProtocol() {
+        return mExoPlayerController.getProtocol();
+    }
+
+    @Override
     public long getPositionMs() {
         return mExoPlayerController.getPositionMs();
     }
@@ -1082,6 +1099,11 @@ public class PlaybackFragment extends SeekModePlaybackFragment implements Playba
     @Override
     public long getDurationMs() {
         return mExoPlayerController.getDurationMs();
+    }
+
+    @Override
+    public long getBufferedPositionMs() {
+        return mExoPlayerController.getBufferedPositionMs();
     }
 
     @Override
