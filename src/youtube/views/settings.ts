@@ -1944,7 +1944,7 @@ function meetube(pages: StartPage[], more: (pref: LanguagePref) => void, chat: (
 
 /** Yandex's voice-over translation (api/voice.ts, player/voice-over.ts; the Android app alone): on at all, by itself
  * with every video, the language, the lively voices and the account they need, the speech's volume and the video's own
- * while it speaks, and Yandex's subtitles with it */
+ * while it speaks, Yandex's subtitles with it, and a sound when a translation waited for is ready */
 function voiceSettings(brand: Brand): Setting[] {
     var picture = 'yandex-voice.svg';
     return [
@@ -1967,7 +1967,9 @@ function voiceSettings(brand: Brand): Setting[] {
             return { value: level, name: level + ' %', note: level === 100 ? tr('not lowered') : level === 0 ? tr('silent') : '' };
         })),
         pref(tr('Subtitles'), tr('Yandex\'s subtitles in the language it speaks, shown as the translation starts (also a choice of the player\'s Subtitles)'),
-            picture, 'voiceSubtitles', onOff(tr('shown with the translation'), tr('only when you choose them in the player')))
+            picture, 'voiceSubtitles', onOff(tr('shown with the translation'), tr('only when you choose them in the player'))),
+        pref(tr('Sound when ready'), tr('The TV\'s notification sound when a translation Yandex had to make is ready (not for videos it has translated before)'),
+            picture, 'voiceChime', onOff(tr('the notification sound plays'), tr('no sound')))
     ];
 }
 
