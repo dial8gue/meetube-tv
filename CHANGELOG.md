@@ -9,6 +9,7 @@ Every MeeTube TV release, newest first. The phone app has its own changelog in [
 
 | Version | Released | Highlights |
 | :-- | :-- | :-- |
+| [**2.2.62**](#2262) | 2026-12-29 | The translate button can be hidden in Player buttons |
 | [**2.2.61**](#2261) | 2026-12-28 | The TV leaves HDR right after an HDR video |
 | [**2.2.60**](#2260) | 2026-12-28 | Yandex voice-over on top of 2.2.0, updates from github.com/dial8gue/meetube-tv |
 | [**2.2.0**](#220) | 2026-12-28 | A compact sidebar, 30 or 60 fps kept, times in descriptions, a faster Legacy |
@@ -30,6 +31,15 @@ Every MeeTube TV release, newest first. The phone app has its own changelog in [
 | [**1.0.0**](#100) | 2026-11-05 | First stable: in-app updates, Shorts player, faster starts |
 | [**0.0.1** Beta](#001-beta) | 2026-11-03 | First beta |
 
+
+## 2.2.62
+
+> **The translate button can be hidden in Player buttons**<br>
+> 📅 2026-12-29
+
+### New
+
+- Settings › Screens › Player buttons now lists Yandex voice-over: turn it off to hide the translate button under the video. It stays shown until you turn it off, also where the list of buttons was changed before.
 
 ## 2.2.61
 
