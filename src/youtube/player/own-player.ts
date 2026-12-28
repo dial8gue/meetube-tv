@@ -6761,6 +6761,11 @@ export class OwnPlayer {
         var f = same || list[0];
         if (f && (!prefs().quality || !playing || qualityName(playing) !== name)) {
             setPref('quality', settingFor(linesOf(f)));
+            // (its frame rate too, where this height comes in both: issue #71)
+            var fast = f.fps > 30;
+            if (menuFormats(this.streams!.videos, playing).some(function (o) { return linesOf(o) === linesOf(f) && o.fps > 30 !== fast; })) {
+                setPref('fps30', !fast);
+            }
         }
         if (f && this.want) {
             this.want.picked = f.itag;

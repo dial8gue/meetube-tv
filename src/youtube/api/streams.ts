@@ -3370,11 +3370,16 @@ export function upscaledOf(f: { mimeType?: string; xtags?: string }): boolean {
 
 /** The format to play: the highest up to maxHeight (0: any; lines as a format counts against a limit: reachOf), else
  * the lowest. At the same quality and frame rate, prefer kind (the codec of the current pipeline, so it can be reused:
- * player/pipeline.ts) */
+ * player/pipeline.ts). With a quality chosen at 30 fps (Prefs.fps30): that height's 30 fps copy where it has one */
 export function pickFormat(videos: Format[], maxHeight: number, kind?: string): Format | null {
     for (var i = 0; i < videos.length; i++) {
         if (!maxHeight || reachOf(videos[i]) <= maxHeight) {
             var first = videos[i];
+            if (first.fps > 30 && prefs().quality && prefs().fps30) {
+                first = videos.filter(function (f) {
+                    return f.fps <= 30 && linesOf(f) === linesOf(first) && hdrOf(f.mime) === hdrOf(first.mime);
+                })[0] || first;
+            }
             // (the kept pipeline's kind only where it is the first's range: a video that starts in HDR is not taken
             // back to SDR to save a pipeline, nor the other way)
             var same = kind && hdrOf(kind) === hdrOf(first.mime) ? videos.filter(function (f) {
