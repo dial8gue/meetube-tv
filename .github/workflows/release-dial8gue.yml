@@ -1,7 +1,10 @@
 # Publishes a release of github.com/dial8gue/meetube-tv's app (com.dial8gue.meetube): the standard APK and the list of
 # releases the app's updater reads (meetube_tv.json, src/youtube/api/update.ts: from the latest release's files).
 # - Bump "version" in apps/meetube/appinfo.json and package.json (x.y.z, each below 100; above the one installed, or
-#   the TVs are offered nothing), put "## X.Y.Z" with its lines on top of CHANGELOG.md, push main, then the tag vX.Y.Z.
+#   the TVs are offered nothing), put "## X.Y.Z" with its lines on top of CHANGELOG.md, push branch dial8gue, then the
+#   tag vX.Y.Z on it.
+# - Branches: main is the original repository's main as it is (synced, no commits of this one's), feature branches
+#   start from it (pull requests to the original), dial8gue is main with all of this repository's own (releases).
 # - The release's notes are that changelog section; the updater shows its "- " lines.
 # Secrets: SIGNING_KEY (the .jks in base64), KEY_STORE_PASSWORD, ALIAS, KEY_PASSWORD. Every release must use the same
 # key, or the TVs refuse the update.
