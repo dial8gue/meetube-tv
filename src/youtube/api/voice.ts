@@ -73,7 +73,7 @@ export function startVoice(id: string, title: string, duration: number): void {
             return;
         }
         shell!.voice!(JSON.stringify({ id: id, title: title, duration: duration, from: 'auto', to: p.voiceTo, lively: lively,
-            volume: p.voiceVolume / 100, audio: audio }), pageToken());
+            volume: p.voiceVolume / 100, chime: p.voiceChime, audio: audio }), pageToken());
     };
     if (heard) {
         heard({ id: id, state: 'asking', lively: lively });

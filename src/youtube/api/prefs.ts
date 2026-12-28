@@ -83,7 +83,7 @@
 // watchButtons: the watch page's buttons that show (Settings > Screens > Player buttons, issue #58: PLAYER_BUTTONS);
 // play-pause and Settings always do.
 // backTwice: Back on the picture asks for a second Back before it closes the video (issue #52); off by default.
-// voiceOn, voiceAuto, voiceLively, voiceTo, voiceVolume, voiceDuck, voiceSubtitles: Yandex's voice-over translation
+// voiceOn, voiceAuto, voiceLively, voiceTo, voiceVolume, voiceDuck, voiceSubtitles, voiceChime: Yandex's voice-over translation
 // (Settings › Add-ons › Yandex voice-over, api/voice.ts; Android alone): off by default.
 // frameRate: the screen's refresh rate follows the video's (Android; issue #56): 'tv' as the TV's own setting says
 // (Android 12 on), 'on' always, 'off' never.
@@ -547,7 +547,8 @@ export interface Prefs {
     /** Yandex's voice-over translation (api/voice.ts; Android alone): offered at all (the player's button, Settings'
      * rows), started by itself with every video, in Yandex's lively voices where signed in to Yandex, the language
      * spoken (VOICE_LANGUAGES), the speech's volume and the video's own while it speaks (%, one of VOLUMES), and
-     * Yandex's subtitles in that language shown with it */
+     * Yandex's subtitles in that language shown with it, and the device's notification sound when a translation that
+     * was waited for is ready */
     voiceOn: boolean;
     voiceAuto: boolean;
     voiceLively: boolean;
@@ -555,6 +556,7 @@ export interface Prefs {
     voiceVolume: number;
     voiceDuck: number;
     voiceSubtitles: boolean;
+    voiceChime: boolean;
 }
 
 /** The languages Yandex's voice-over speaks (its TTS), each by its own name */
@@ -716,7 +718,7 @@ var DEFAULTS: Prefs = { skip: ['sponsor', 'selfpromo', 'interaction', 'intro', '
     screenOff: 'iris', castWakes: false, screenWake: 'any', dimAfter: 1, dimLevel: 70, versionCheck: 'notify',
     filterShorter: 0, filterLonger: 0, hideHome: [], hideSubs: [], hideSearch: [], hideChannel: [], hideLater: [], hideRelated: [], homeRows: [], hiddenRows: [],
     hiddenChannels: [], hiddenChannelsInSubs: false, keywords: [], keywordsIn: ['titles', 'channels', 'rows'], shorts: 'shown', shortsOn: [], shortsLast: 'shown',
-    voiceOn: false, voiceAuto: false, voiceLively: true, voiceTo: 'ru', voiceVolume: 100, voiceDuck: 20, voiceSubtitles: false };
+    voiceOn: false, voiceAuto: false, voiceLively: true, voiceTo: 'ru', voiceVolume: 100, voiceDuck: 20, voiceSubtitles: false, voiceChime: false };
 
 /** Read once (they are read on every key) and updated by setPref. Only changed settings are stored, so a new
  * default still applies to the rest: the TV's (shared) and the account's own, or the TV store's whole while no account
