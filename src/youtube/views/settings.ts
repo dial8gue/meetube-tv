@@ -1968,7 +1968,7 @@ function voiceSettings(brand: Brand): Setting[] {
         })),
         pref(tr('Subtitles'), tr('Yandex\'s subtitles in the language it speaks, shown as the translation starts (also a choice of the player\'s Subtitles)'),
             picture, 'voiceSubtitles', onOff(tr('shown with the translation'), tr('only when you choose them in the player'))),
-        pref(tr('Sound when ready'), tr('A short sound when a translation Yandex had to make is ready (not for videos it has translated before)'),
+        pref(tr('Sound when ready'), tr('A short sound when the translation is ready'),
             picture, 'voiceChime', onOff(tr('a short sound plays'), tr('no sound')))
     ];
 }
