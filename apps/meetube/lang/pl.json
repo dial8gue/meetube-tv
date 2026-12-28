@@ -1530,5 +1530,9 @@
   "Plain glass": "Zwykłe szkło",
   "How the top bar, its pills and the clock look": "Wygląd górnego paska, jego przycisków i zegara",
   "simple see-through glass, the same as the sidebar": "proste przezroczyste szkło, takie samo jak pasek boczny",
-  "as the theme draws them": "tak, jak rysuje je motyw"
+  "as the theme draws them": "tak, jak rysuje je motyw",
+  "Compact sidebar": "Kompaktowy pasek boczny",
+  "How the sidebar shows beside the screens": "Jak pasek boczny wygląda obok ekranów",
+  "a small button with the screen's name; the sidebar opens over the screen": "mały przycisk z nazwą ekranu; pasek boczny otwiera się nad ekranem",
+  "the sidebar's icons stay beside the screens": "ikony paska bocznego zostają obok ekranów"
 }

@@ -70,7 +70,7 @@ import { Question } from './ui/question.js';
 import { PanelLine, SidePanel } from './ui/side-panel.js';
 import { restTitle, stopTitle } from './ui/long-title.js';
 import { applySlides, applyTheme, hideKey, homeScreen, isTinting, onTinting, layBehindSoon, marginTried, screenTiles, lookOf, meetuneLook, metrics, MINE, onTextSize, onTrying, plainLook, prepareSheets, setAutoHide,
-    setSpaceKey, showHides, sideHidden, sidePad, sizesTrying, spaceKey, tilesTrying, topHidden, TOPICS, tryMargin, useWhoDark } from './ui/theme.js';
+    setSpaceKey, showHides, sideCompact, sideHidden, sidePad, sizesTrying, spaceKey, tilesTrying, topHidden, TOPICS, tryMargin, useWhoDark } from './ui/theme.js';
 import { TileScreen } from './ui/tile-sizes.js';
 import { shownStyle } from './ui/clock.js';
 import { openTileMenu } from './ui/tile-menu.js';
@@ -113,7 +113,7 @@ var rootClasses: { [name: string]: boolean } = {};
 var stage = h('div', 'bd-stage');
 // Theme first: screens are laid out with its sizes, and beside the rail as Settings › Screens › Auto-hide has them
 applyTheme(prefs().theme);
-setAutoHide(prefs().autoHide, prefs().autoHideLeft, prefs().autoHideTop);
+setAutoHide(prefs().autoHide, prefs().autoHideLeft, prefs().autoHideTop, prefs().compactSidebar);
 hideClasses();
 applySlides();
 // The times of day in 12 or 24 hours as the profile in front has it (Settings › Screens › Time format)
@@ -314,6 +314,8 @@ var beforeSearch = '';
 interface Screen extends View {
     show(rest?: boolean): void;
     renewIfOld?: () => void;
+    /** Its rows are scrolled past their first: the compact sidebar's button is out of their way */
+    deep?: () => boolean;
     renewInFront?: () => void;
     putFresh?: () => void;
     cover?: (covered: boolean) => void;
@@ -435,7 +437,7 @@ function clockWith(on: boolean): void {
  * out anew for their margin and top, once, as Tile size does (layOutAnew: the one in view at once, the others as they
  * show next; Settings, in view as it is chosen, is the stylesheet's alone) */
 function autoHide(): void {
-    if (!setAutoHide(prefs().autoHide, prefs().autoHideLeft, prefs().autoHideTop)) {
+    if (!setAutoHide(prefs().autoHide, prefs().autoHideLeft, prefs().autoHideTop, prefs().compactSidebar)) {
         return;
     }
     hidesTaken();
@@ -484,6 +486,7 @@ function showMargins(): void {
 /** The app's classes for Settings › Screens › Auto-hide as taken (ui/theme.ts setAutoHide) */
 function hideClasses(): void {
     toggleClass(root, 'by-app--hide-side', sideHidden());
+    toggleClass(root, 'by-app--compact', sideCompact());
     toggleClass(root, 'by-app--hide-top', topHidden());
     toggleClass(root, 'by-app--scroll-top', !topHidden());
     if (topHidden()) {
@@ -497,6 +500,8 @@ function hidesTaken(): void {
     hideClasses();
     drawBare();
     menu.clockWith(false);
+    // (the compact sidebar and the other are fitted each for their own)
+    menu.fitSoon();
 }
 
 /** The screen shown starts at the hidden sidebar's pad (a section beside the rail, or Settings; not Search or a page
@@ -1906,6 +1911,7 @@ function knowAccount(): void {
 
 /** Tells the logo the current account and its picture's address (ui/logo.ts: Settings' "Your YouTube avatar") */
 function logoAccount(): void {
+    menu.setWho(me ? me.name || '' : tr('Guest'));
     setLogoAccount(me ? { key: me.key, url: me.picture ? sized(me.picture, ACCOUNT_PICTURE_PX) : '' } : null);
 }
 
@@ -1936,7 +1942,7 @@ function ownSettings(account: string): boolean {
     }
     // (what of the screens hides as theirs, Settings › Screens › Auto-hide, taken before their look: a screen their tile
     // or text sizes lay out anew (applyTheme) is laid out for it too, once, not again after it)
-    var hid = setAutoHide(prefs().autoHide, prefs().autoHideLeft, prefs().autoHideTop);
+    var hid = setAutoHide(prefs().autoHide, prefs().autoHideLeft, prefs().autoHideTop, prefs().compactSidebar);
     if (hid) {
         hidesTaken();
     }
@@ -2473,6 +2479,8 @@ function stageEnded(list: FeedView, id: string): void {
  * is there yet at the first try, so it tries again (tries more times, half a second apart) */
 function followLater(tries: number): void {
     tintTimer = setTimeout(function () {
+        // (rows drawn anew go back to their first with no key: the compact sidebar's button back down)
+        drawPageClass();
         var v = isTinting() ? tileUnder() : null;
         if (v && (v.page ? pagePicture(v).image : v.id)) {
             followPicture(v.page ? pagePicture(v).image : thumbnail(v.id, 320));
@@ -2747,6 +2755,8 @@ function screenHolds(): boolean {
  * has none (pageBehind) */
 function drawPageClass(): void {
     drawRootClass('by-app--page', (pages.length > 0 || !!(behind && behind.page)) && !menuFocused && metrics().ways.pagesOverAll);
+    var view = sideCompact() ? sections[current] : null;
+    drawRootClass('by-app--deep', !!view && !!view.deep && view.deep());
 }
 
 /** One of the app's classes that updateMenu draws after every key, written only where it changed (no string made at a

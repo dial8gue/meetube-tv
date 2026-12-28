@@ -1511,5 +1511,9 @@
   "Plain glass": "زجاج بسيط",
   "How the top bar, its pills and the clock look": "شكل الشريط العلوي وأزراره والساعة",
   "simple see-through glass, the same as the sidebar": "زجاج شفاف بسيط، مثل الشريط الجانبي",
-  "as the theme draws them": "كما يرسمها المظهر"
+  "as the theme draws them": "كما يرسمها المظهر",
+  "Compact sidebar": "شريط جانبي مصغّر",
+  "How the sidebar shows beside the screens": "كيف يظهر الشريط الجانبي بجانب الشاشات",
+  "a small button with the screen's name; the sidebar opens over the screen": "زر صغير باسم الشاشة، ويُفتح الشريط الجانبي فوق الشاشة",
+  "the sidebar's icons stay beside the screens": "تبقى أيقونات الشريط الجانبي بجانب الشاشات"
 }

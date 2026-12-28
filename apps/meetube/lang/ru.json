@@ -1567,5 +1567,9 @@
   "Plain glass": "Простое стекло",
   "How the top bar, its pills and the clock look": "Вид верхней панели, её кнопок и часов",
   "simple see-through glass, the same as the sidebar": "простое прозрачное стекло, как у боковой панели",
-  "as the theme draws them": "как задано темой"
+  "as the theme draws them": "как задано темой",
+  "Compact sidebar": "Компактная боковая панель",
+  "How the sidebar shows beside the screens": "Как боковая панель выглядит рядом с экранами",
+  "a small button with the screen's name; the sidebar opens over the screen": "маленькая кнопка с названием экрана; панель открывается поверх экрана",
+  "the sidebar's icons stay beside the screens": "значки боковой панели остаются рядом с экранами"
 }

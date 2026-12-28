@@ -1252,6 +1252,11 @@ export class SubscriptionsView extends FeedHost implements View {
         }
     }
 
+    /** The channels are out of sight, the videos in their place (Screen.deep) */
+    deep(): boolean {
+        return this.side ? !this.beside : super.deep();
+    }
+
     /** Puts the videos and what is over them where the focus is. The row at the top: with the focus in the header or
      * on the first row, the rows start below the header; further down it slides away. The column: the videos stand
      * beside it while it has the focus, and take its place (under their heading) once the focus is in them */

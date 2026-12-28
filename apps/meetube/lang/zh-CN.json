@@ -1506,5 +1506,9 @@
   "Plain glass": "简洁玻璃",
   "How the top bar, its pills and the clock look": "顶部栏、其中的按钮和时钟的外观",
   "simple see-through glass, the same as the sidebar": "简单的透明玻璃，与侧边栏相同",
-  "as the theme draws them": "按主题的样式显示"
+  "as the theme draws them": "按主题的样式显示",
+  "Compact sidebar": "紧凑侧边栏",
+  "How the sidebar shows beside the screens": "侧边栏在界面旁的显示方式",
+  "a small button with the screen's name; the sidebar opens over the screen": "带有界面名称的小按钮，侧边栏在界面上方展开",
+  "the sidebar's icons stay beside the screens": "侧边栏图标始终显示在界面旁"
 }

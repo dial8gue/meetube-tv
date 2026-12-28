@@ -342,6 +342,11 @@ var hideTop = false;
 var hideChannels = false;
 var padNow = 16;
 var topNow = 16;
+/** Settings › Screens › Compact sidebar: the sidebar hidden as Auto-hide does, a small button in its place (compactRules),
+ * and how wide that button is (views/rail.ts measureNow; this until it is) */
+var compactNow = false;
+var setCompact = false;
+var nowWidth = 160;
 /** As set (setAutoHide), and the margins tried in Settings (tryMargin; null: none). A margin tried shows with its part
  * hidden, Auto-hide's choice or not, so that it is seen */
 var setSide = false;
@@ -355,8 +360,9 @@ var topTried: number | null = null;
 /** Takes Settings › Screens › Auto-hide's choices (prefs.autoHide, ids of AUTO_HIDE) and its margins (prefs.autoHideLeft,
  * autoHideTop; omitted: the defaults) as the app's; whether that changed what it shows (main.ts autoHide then lays the
  * screens beside the rail out anew, once; nothing where a margin tried shows it already) */
-export function setAutoHide(list: string[], left?: number, top?: number): boolean {
-    setSide = list.indexOf('sidebar') >= 0;
+export function setAutoHide(list: string[], left?: number, top?: number, compact?: boolean): boolean {
+    setCompact = !!compact;
+    setSide = setCompact || list.indexOf('sidebar') >= 0;
     setTop = list.indexOf('top') >= 0;
     setChannels = list.indexOf('channels') >= 0;
     padSet = left || prefDefault('autoHideLeft');
@@ -387,16 +393,31 @@ export function showHides(): boolean {
     var top = setTop || topTried !== null;
     var pad = side ? padTried !== null ? padTried : padSet : padNow;
     var bare = top ? topTried !== null ? topTried : topSet : topNow;
-    if (side === hideSide && top === hideTop && setChannels === hideChannels && pad === padNow && bare === topNow) {
+    if (setCompact === compactNow && side === hideSide && top === hideTop && setChannels === hideChannels && pad === padNow && bare === topNow) {
         return false;
     }
+    compactNow = setCompact;
     hideSide = side;
     hideTop = top;
     hideChannels = setChannels;
     padNow = pad;
     topNow = bare;
     writeBare();
+    writeCompact();
     return true;
+}
+
+/** The sidebar is the small button (Settings › Screens › Compact sidebar) */
+export function sideCompact(): boolean {
+    return compactNow;
+}
+
+/** The compact sidebar's button is width px wide: the search bar beside it starts after it */
+export function setNowWidth(width: number): void {
+    if (width !== nowWidth) {
+        nowWidth = width;
+        writeBare();
+    }
 }
 
 /** The rows' left margin on a screen beside the rail while the sidebar hides (Settings › Screens › Auto-hide › Left margin) */
@@ -421,8 +442,8 @@ var railFloat = false;
  * theme's and the look's own for the same places, so where it stands among the style elements does not matter */
 function writeBare(): void {
     // (the rail's pad with them: bareRules moves what it places from there, a theme of another rail width)
-    setRules(12, hideSide ? padNow + ' ' + railShade + ' ' + metrics().rows.pad : '', function () {
-        return bareRules(padNow, railShade);
+    setRules(12, hideSide ? padNow + ' ' + railShade + ' ' + metrics().rows.pad + (compactNow ? ' compact ' + nowWidth : '') : '', function () {
+        return bareRules(padNow, railShade, compactNow ? nowWidth + 16 : 0);
     });
 }
 
@@ -434,25 +455,28 @@ function writeBare(): void {
  * last, so that it wins over the panel's of the same weight. The open rail (shade: its shade's width) pushes such a
  * screen (by-app--bare: not Search or a page, which keep their own margins) as much further as it starts nearer the
  * edge, on an even px (on whole pixels of a screen 1.5 times the layout, as setRailWidth's push). For 16 exactly the
- * stylesheet's rules before the margin could be chosen */
-export function bareRules(pad: number, shade: number): string {
+ * stylesheet's rules before the margin could be chosen. now: the room the compact sidebar's button takes before the search
+ * bar (0: none); the sidebar then opens over the screen, which stays where it is */
+export function bareRules(pad: number, shade: number, now: number): string {
     var s = '.by-app--hide-side ';
     // (the rail's pad: where the screens beside the shown rail start, what the hidden pad's places are moved from)
     var rail = metrics().rows.pad;
     var px = function (n: number): string {
         return n + 'px';
     };
-    var push = 2 * Math.round((shade - SHADE_OVER + rail - pad) / 2);
+    var push = now ? 0 : 2 * Math.round((shade - SHADE_OVER + rail - pad) / 2);
+    var bar = pad + now;
     return '.by-app--bare.by-app--rail .bd-stage { -webkit-transform: translate3d(' + push + 'px, 0, 0); --push: ' + push + 'px; }\n' +
         s + '.by-section .bd-row { margin-left: ' + px(pad - 6) + '; width: ' + px(LAYOUT_WIDTH + 6 - pad) + '; }\n' +
         s + '.by-section .bd-row-title, ' + s + '.by-section .bd-row-strip { margin-left: ' + px(6 - pad) + '; }\n' +
         s + '.by-section .bd-row-title, ' + s + '.by-section .by-heading { padding-left: ' + px(pad) + '; }\n' +
-        s + '.by-section .by-status, ' + s + '.by-section .by-nudge, ' + s + '.by-section .by-search-mic { left: ' + px(pad) + '; }\n' +
+        s + '.by-section .by-status, ' + s + '.by-section .by-nudge { left: ' + px(pad) + '; }\n' +
+        s + '.by-section .by-search-mic { left: ' + px(bar) + '; }\n' +
         s + '.by-section .by-empty { left: ' + px(pad - rail) + '; width: ' + px(LAYOUT_WIDTH + rail - pad) + '; }\n' +
-        s + '.by-section .by-search-bar { left: ' + px(pad + 60) + '; }\n' +
-        s + '.by-section .by-search-pills { left: ' + px(pad + 500) + '; }\n' +
+        s + '.by-section .by-search-bar { left: ' + px(bar + 60) + '; }\n' +
+        s + '.by-section .by-search-pills { left: ' + px(bar + 500) + '; }\n' +
         // (the MeeTube look's capsule, capsuleRules, starts at the margin)
-        s + '.by-section.by-search--capsule { --cap: ' + px(pad) + '; }\n' +
+        s + '.by-section.by-search--capsule { --cap: ' + px(bar) + '; }\n' +
         s + '.by-subs-head { left: ' + px(pad) + '; width: ' + px(LAYOUT_WIDTH - pad) + '; }\n' +
         s + '.by-subs-heading { left: ' + px(pad) + '; }\n' +
         s + '.by-subs-title { left: ' + px(pad + 10) + '; }\n' +
@@ -1175,6 +1199,45 @@ function sidebarRules(color: string, style: string, floats?: boolean, seeThrough
         '.by-rail-logo--round.by-rail-logo--focused:after { border-radius: 34px; }\n';
 }
 
+/** What the compact sidebar is drawn in (applyLook): its colour or picture, a line and a text that read on it */
+var compactLook = { color: YOUTUBE_DARK, picture: '', light: false, text: '' };
+
+function writeCompact(): void {
+    var c = compactLook;
+    setRules(15, compactNow ? [c.color, c.picture, c.light, c.text, padNow, railShade].join(' ') : '', function () {
+        return compactRules(c.color, c.picture, c.light, c.text, padNow, railShade);
+    });
+}
+
+/** Settings › Screens › Compact sidebar (by-app--compact, with Auto-hide's by-app--hide-side): closed, a small button at the
+ * top left, the icon and the name of the screen shown after an arrow; open, a rounded panel over the screen, which is not
+ * pushed: the account's picture, its name and the time at the top, the entries' icons each in a circle. The panel is
+ * nearly solid, no blur (a blurred backdrop costs the TV too much), in every look. pad: the screens' margin; shade: how
+ * wide the panel is with the room on both its sides (setRailWidth) */
+function compactRules(color: string, picture: string, light: boolean, text: string, pad: number, shade: number): string {
+    var s = '.by-app--compact ';
+    var ink = light ? '0, 0, 0' : '255, 255, 255';
+    var fill = function (alpha: number): string {
+        return 'background: ' + paneLight(light) + ', ' + (picture || 'rgba(' + channelsOf(color) + ', ' + alpha + ')') + '; ';
+    };
+    return s + '.by-rail-now { display: block; left: ' + pad + 'px; color: ' + text + '; }\n' +
+        s + '.by-rail-now-pill { ' + fill(0.72) + 'box-shadow: inset 0 0 0 1px ' + paneLine(light) + '; }\n' +
+        s + '.by-rail-now .by-rail-icon { background-color: rgba(' + ink + ', .14); }\n' +
+        s + '.by-rail-head { display: block; width: ' + (shade - 2 * FLOAT_GAP) + 'px; color: ' + text + '; }\n' +
+        '.by-app--compact.by-app--hide-side .by-rail-slide { -webkit-transform: translate3d(-' + (shade + 40) + 'px, 0, 0); }\n' +
+        '.by-app--compact.by-app--hide-side .by-rail--open .by-rail-slide { -webkit-transform: translate3d(0, 0, 0); }\n' +
+        s + '.by-rail .by-rail-shade { left: ' + FLOAT_GAP + 'px; top: 14px; height: 692px; border-radius: 34px; ' + fill(0.98) +
+            'box-shadow: inset 0 0 0 1px ' + paneLine(light) + ', 0 12px 40px rgba(0, 0, 0, .45); border: 0; -webkit-transition: none; }\n' +
+        s + '.by-rail--edit .by-rail-shade { top: 62px; height: 644px; }\n' +
+        s + '.by-rail-item, ' + s + '.by-rail-divider { margin-left: 0; }\n' +
+        s + '.by-rail-item { border-radius: 26px; }\n' +
+        s + '.by-rail-item .by-rail-icon { left: 8px; top: 8px; padding: 6px; border-radius: 18px; background-color: rgba(' + ink + ', .1); }\n' +
+        s + '.by-rail-item--focused .by-rail-icon { background-color: rgba(' + (light ? '255, 255, 255' : '0, 0, 0') + ', .1); }\n' +
+        s + '.by-rail--edit .by-rail-item .by-rail-icon { top: 3px; padding: 6px; }\n' +
+        s + '.by-rail-logo { left: 30px; top: 28px; width: 44px; height: 44px; margin-left: 0; }\n' +
+        s + '.by-rail-drop { left: 30px; top: 84px; margin-left: 0; }\n';
+}
+
 /** The sidebar's names and icons in text (the automatic one for a sidebar of its own colour: autoText; Settings › Theme ›
  * Colours › Text's "Sidebar too": the text's), those the stylesheet draws grey (an entry not the current one) in their
  * step (step) on back, the sidebar's weakest part (its own colour's, else the page's); the focused entry the sidebar's
@@ -1324,12 +1387,12 @@ function shifted(color: string, by: number): string {
  * or body had it restyle the whole page at every change (1153 elements, ~50 ms on the TV, 2026-11-16). The page's
  * own colour and the font: pageLook */
 var partStyles: HTMLStyleElement[] = [];
-var rulesOf = ['', '', '', '', '', '', '', '', '', '', '', '', '', '', ''];
+var rulesOf = ['', '', '', '', '', '', '', '', '', '', '', '', '', '', '', ''];
 /** The parts' style elements in the page's order: the inputs' (5) and the buttons' (6) before the highlight's (3), which
  * draws their focus; the player's after them all, the bars' (7) and their buffered part's (11), the panels' (8: what of theirs the highlight draws, a
  * side panel's focused line, left to it where one is chosen: panelRules) and the pointer's hover on them (10: panelHover)
  * and the loading sign's (9); Auto-hide's rules for the margins last (12: bareRules, writeBare) */
-var STYLE_ORDER = [0, 1, 2, 5, 6, 3, 4, 7, 11, 8, 10, 9, 13, 12, 14];
+var STYLE_ORDER = [0, 1, 2, 5, 6, 3, 4, 7, 11, 8, 10, 9, 13, 12, 14, 15];
 
 /** The rules of part i (partStyles' order), made by make ('' none) when its key ('' none) is not the one they were
  * made from */
@@ -1357,17 +1420,22 @@ var SHADE_OVER = 82;
  * screen's edge, the same room after them as before; the shade that wide, the screen pushed as far as before for its
  * width (shade less SHADE_OVER). Until it is measured, the stylesheet's own (themes/youtube.css by-rail) */
 export function setRailWidth(pill: number, left: number): void {
+    // (compact: room for the account's name and the time over the entries)
+    if (compactNow) {
+        pill = Math.max(pill, 280);
+    }
     var shade = pill + 2 * left;
     // (the screen beside the hidden sidebar pushed for it too: Settings › Screens › Auto-hide's rules, bareRules)
     if (shade !== railShade) {
         railShade = shade;
         writeBare();
+        writeCompact();
     }
     var open = function (width: number): string {
-        return railFloat ? '-webkit-transform: none; width: ' + (width - 2 * FLOAT_GAP) + 'px;' : '-webkit-transform: scaleX(' + (width / metrics().rail.width).toFixed(4) + ');';
+        return railFloat || compactNow ? '-webkit-transform: none; width: ' + (width - 2 * FLOAT_GAP) + 'px;' : '-webkit-transform: scaleX(' + (width / metrics().rail.width).toFixed(4) + ');';
     };
-    var push = 2 * Math.round((shade - SHADE_OVER) / 2);
-    setRules(4, pill + ' ' + left + (railFloat ? ' float' : ''), function () {
+    var push = compactNow ? 0 : 2 * Math.round((shade - SHADE_OVER) / 2);
+    setRules(4, pill + ' ' + left + (railFloat ? ' float' : '') + (compactNow ? ' compact' : ''), function () {
         return '.by-rail--open .by-rail-item, .by-rail-divider { width: ' + pill + 'px; }\n' +
             '.by-rail--open .by-rail-shade { ' + open(shade) + ' }\n' +
             // (an even push: on whole pixels of a screen 1.5 times the layout, as this TV's 1080p is; at a half pixel
@@ -1532,6 +1600,8 @@ export function applyLook(): void {
     setRules(2, (sideOwn ? sideColor + ' ' + sideStyle + (floats ? ' float' : '') + (floats && glassy ? ' glass' : '') : '') + (sideText ? ' text ' + sideText + ' ' + sideBack : ''), function () {
         return (sideOwn ? sidebarRules(sideColor, sideStyle, floats, floats && glassy) : '') + (sideText ? sidebarText(sideText, sideBack) : '');
     });
+    compactLook = { color: sideColor, picture: sideStyle ? styleCss(sideStyle, sideColor, 1) : '', light: isLight(sideColor), text: sideText || ownText(isLight(sideColor)) };
+    writeCompact();
     var plainPills = prefs().plainGlass;
     setRules(14, (glassy ? 'glass ' : '') + (plainPills ? 'plain ' + color + ' ' : '') + (light ? 'light ' : '') + text, function () {
         var glass = plainPills ? plainGlass(color, light) : glassy ? GLOSSY : null;

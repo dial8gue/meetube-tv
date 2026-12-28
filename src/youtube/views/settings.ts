@@ -389,7 +389,7 @@ function autoHideSetting(apply: () => void, tryIt: (side: string, px: number | n
             if (channels && side) {
                 list.push(channels);
             }
-            list.push(margin('margin-left', prefs().autoHideLeft, on.indexOf('sidebar') >= 0),
+            list.push(margin('margin-left', prefs().autoHideLeft, on.indexOf('sidebar') >= 0 || prefs().compactSidebar),
                 { value: 'top', name: tr('Search bar and clock'), note: tr('they show as you go up to the search bar or open the sidebar') });
             if (channels && !side) {
                 list.push(channels);
@@ -1711,6 +1711,9 @@ function meetube(pages: StartPage[], more: (pref: LanguagePref) => void, chat: (
             // (the sidebar in edit mode, the keys in it: main.ts editSidebar; Back there comes back to this row)
             pageSetting(tr('Edit sidebar'), tr('The sidebar\'s entries in your own order, and the ones you don\'t use hidden'), pic('location'), sidebar,
                 tr('Edit sidebar'), sidebarNote),
+            // (taken as Auto-hide is: main.ts autoHide)
+            pref(tr('Compact sidebar'), tr('How the sidebar shows beside the screens'), pic('location'), 'compactSidebar',
+                onOff(tr('a small button with the screen\'s name; the sidebar opens over the screen'), tr('the sidebar\'s icons stay beside the screens')), hide),
             // (taken by the app at once, the screens moved behind the choices: main.ts autoHide; its margins in its
             // choices, each shown on the app as the focus is on it, set by OK: main.ts tryMargins)
             autoHideSetting(hide, margin),
