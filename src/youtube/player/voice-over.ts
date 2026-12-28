@@ -1,5 +1,6 @@
 // The player's side of Yandex's voice-over translation (api/voice.ts): the watch page's button and the shortcut turn
-// it on and off for the video playing, Settings' Automatically turns it on with every video; a chip over the picture
+// it on and off for the video playing, Settings' Automatically turns it on with every video not already spoken in the
+// language translated to (as YouTube knows the video's language, else as Yandex hears it); a chip over the picture
 // says how it goes while it is asked for (the service may take minutes for a video it has not translated before), the
 // video's own sound is lowered while the speech plays (Settings: Original volume), and Yandex's subtitles come as one
 // more choice of the Subtitles panel. The player tells it of every start and close and of the video's clock.
@@ -65,7 +66,7 @@ export class VoiceOver {
             return;
         }
         this.refused = '';
-        this.begin(id, title, duration);
+        this.begin(id, title, duration, false);
     }
 
     /** A video started playing (its picture moves): one before it stops, Automatically starts it */
@@ -74,7 +75,7 @@ export class VoiceOver {
             this.stop();
         }
         if (!this.id && prefs().voiceAuto && this.offered(live) && this.refused !== id) {
-            this.begin(id, title, duration);
+            this.begin(id, title, duration, true);
         }
     }
 
@@ -107,15 +108,23 @@ export class VoiceOver {
         }
     }
 
-    private begin(id: string, title: string, duration: number): void {
+    /** On for the video; auto: by Settings' Automatically (a video already in the language translated to is left be) */
+    private begin(id: string, title: string, duration: number, auto: boolean): void {
         this.id = id;
         this.toldAt = 0;
-        startVoice(id, title, duration);
+        startVoice(id, title, duration, auto);
         this.hooks.drawn();
     }
 
     private heard(s: VoiceState): void {
         if (s.id !== this.id) {
+            return;
+        }
+        // (Automatically, a video already spoken in that language: off without a word, and left off for it; the
+        // button still turns it on)
+        if (s.state === 'same') {
+            this.refused = this.id;
+            this.stop();
             return;
         }
         if (s.state === 'error') {
