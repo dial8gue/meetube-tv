@@ -2,18 +2,15 @@
 // service (Vot) on a thread of its own, the video's sound sent where the service asks for it, and the translated
 // speech played by a player of its own (Media3, audio alone) over the video, on the video's clock: the app's own video
 // layer's (NativeVideo) where it plays, else the clock the page tells (time) while the web view's player plays.
-// Where the page asks for it (chime), the device's notification sound plays as a translation the service had to make
+// Where the page asks for it (chime), a short sound of the app's own plays as a translation the service had to make
 // starts speaking.
 // The page hears how it goes by window.meetubeVoice({id, state, ...}): 'asking', 'waiting' (remaining s), 'sending'
 // (done of all pieces), 'on' (the speech plays), 'error' (text: why), and the subtitles by window.meetubeVoiceCues.
 package io.yash.meetube.tv;
 
 import android.content.Context;
-import android.media.AudioManager;
-import android.media.Ringtone;
-import android.media.RingtoneManager;
-import android.media.ToneGenerator;
-import android.net.Uri;
+import android.content.res.AssetFileDescriptor;
+import android.media.MediaPlayer;
 import android.os.Handler;
 import android.os.Looper;
 import android.os.SystemClock;
@@ -50,9 +47,6 @@ final class Voice {
     /** The page's clock is old after this (ms): the speech waits (the page tells it at every change and each second) */
     private static final long PAGE_CLOCK_MS = 3000;
     private static final long TICK_MS = 200;
-    /** The tone played where the device has no notification sound set (many TVs have none), and for how long (ms) */
-    private static final int TONE = ToneGenerator.TONE_PROP_ACK;
-    private static final int TONE_MS = 400;
 
     /** Tells the page */
     interface Page {
@@ -80,8 +74,8 @@ final class Voice {
     private volatile long pageAt;
     private volatile boolean pagePaused = true;
     private volatile float pageRate = 1;
-    /** The notification sound playing (the app's thread; held so it is not let go before it ends) */
-    private Ringtone chiming;
+    /** The ready sound playing (the app's thread; held so it is not let go before it ends) */
+    private MediaPlayer chiming;
     private final Runnable tick = this::tick;
 
     Voice(Context context, Page page) {
@@ -94,7 +88,7 @@ final class Voice {
         return account;
     }
 
-    /** A translation of the page's (JSON: id, title, duration s, from, to, lively, volume 0-1, chime: the notification
+    /** A translation of the page's (JSON: id, title, duration s, from, to, lively, volume 0-1, chime: the ready
      * sound as the speech starts where the service had to make it, and the video's sound to send where the service
      * asks for it: audio {url, length}); its subtitles always come (cues) */
     void start(String json) {
@@ -151,39 +145,34 @@ final class Voice {
         worker.shutdownNow();
         main.post(() -> {
             let();
-            if (chiming != null) {
-                chiming.stop();
-                chiming = null;
-            }
+            unchime();
         });
     }
 
-    /** The device's notification sound, or a short tone where it has none set (the app's thread) */
+    /** The app's own short sound (res/raw/voice_ready: three rising notes), on the notification stream (the app's
+     * thread) */
     private void chime() {
+        unchime();
+        MediaPlayer p = new MediaPlayer();
+        try (AssetFileDescriptor sound = context.getResources().openRawResourceFd(R.raw.voice_ready)) {
+            p.setAudioAttributes(new android.media.AudioAttributes.Builder()
+                    .setUsage(android.media.AudioAttributes.USAGE_NOTIFICATION)
+                    .setContentType(android.media.AudioAttributes.CONTENT_TYPE_SONIFICATION).build());
+            p.setDataSource(sound.getFileDescriptor(), sound.getStartOffset(), sound.getLength());
+            p.setOnCompletionListener(done -> unchime());
+            p.prepare();
+            p.start();
+            chiming = p;
+        } catch (IOException | RuntimeException e) {
+            Log.w(TAG, "chime", e);
+            p.release();
+        }
+    }
+
+    private void unchime() {
         if (chiming != null) {
-            chiming.stop();
+            chiming.release();
             chiming = null;
-        }
-        try {
-            Uri sound = RingtoneManager.getActualDefaultRingtoneUri(context, RingtoneManager.TYPE_NOTIFICATION);
-            Ringtone r = sound != null ? RingtoneManager.getRingtone(context, sound) : null;
-            if (r != null) {
-                r.setAudioAttributes(new android.media.AudioAttributes.Builder()
-                        .setUsage(android.media.AudioAttributes.USAGE_NOTIFICATION)
-                        .setContentType(android.media.AudioAttributes.CONTENT_TYPE_SONIFICATION).build());
-                r.play();
-                chiming = r;
-                return;
-            }
-        } catch (RuntimeException e) {
-            Log.w(TAG, "notification sound", e);
-        }
-        try {
-            ToneGenerator tone = new ToneGenerator(AudioManager.STREAM_NOTIFICATION, ToneGenerator.MAX_VOLUME);
-            tone.startTone(TONE, TONE_MS);
-            main.postDelayed(tone::release, TONE_MS + 200);
-        } catch (RuntimeException e) {
-            Log.w(TAG, "tone", e);
         }
     }
 
@@ -218,8 +207,7 @@ final class Voice {
         }
     }
 
-    /** The speech at url plays for j's video, on its clock (the app's thread); ring: the notification sound as it
-     * starts */
+    /** The speech at url plays for j's video, on its clock (the app's thread); ring: the ready sound as it starts */
     private void play(Job j, String url, boolean ring) {
         if (j.cancelled || j != job || url.equals(playing)) {
             return;
@@ -344,7 +332,7 @@ final class Voice {
             long began = SystemClock.elapsedRealtime();
             boolean sent = false;
             boolean partial = false;
-            // (the service had to make the translation, not had it ready: the notification sound as it starts)
+            // (the service had to make the translation, not had it ready: the ready sound as it starts)
             boolean waited = false;
             int failures = 0;
             String language = "";

@@ -547,7 +547,7 @@ export interface Prefs {
     /** Yandex's voice-over translation (api/voice.ts; Android alone): offered at all (the player's button, Settings'
      * rows), started by itself with every video, in Yandex's lively voices where signed in to Yandex, the language
      * spoken (VOICE_LANGUAGES), the speech's volume and the video's own while it speaks (%, one of VOLUMES), and
-     * Yandex's subtitles in that language shown with it, and the device's notification sound when a translation that
+     * Yandex's subtitles in that language shown with it, and a short sound (the app's own) when a translation that
      * was waited for is ready */
     voiceOn: boolean;
     voiceAuto: boolean;
