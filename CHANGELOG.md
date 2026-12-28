@@ -9,6 +9,7 @@ Every MeeTube TV release, newest first. The phone app has its own changelog in [
 
 | Version | Released | Highlights |
 | :-- | :-- | :-- |
+| [**2.2.61**](#2261) | 2026-12-28 | The TV leaves HDR right after an HDR video |
 | [**2.2.60**](#2260) | 2026-12-28 | Yandex voice-over on top of 2.2.0, updates from github.com/dial8gue/meetube-tv |
 | [**2.2.0**](#220) | 2026-12-28 | A compact sidebar, 30 or 60 fps kept, times in descriptions, a faster Legacy |
 | [**2.1.6**](#216) | 2026-12-24 | Downloads to watch with no internet, Trending back in Legacy, smoother live streams |
@@ -29,6 +30,15 @@ Every MeeTube TV release, newest first. The phone app has its own changelog in [
 | [**1.0.0**](#100) | 2026-11-05 | First stable: in-app updates, Shorts player, faster starts |
 | [**0.0.1** Beta](#001-beta) | 2026-11-03 | First beta |
 
+
+## 2.2.61
+
+> **The TV leaves HDR right after an HDR video**<br>
+> 📅 2026-12-28
+
+### Fixed
+
+- After you close an HDR video, the TV goes back to its normal picture mode at once, instead of staying in HDR (and its HDR picture mode) until the next video starts.
 
 ## 2.2.60
 
