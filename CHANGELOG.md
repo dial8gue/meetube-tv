@@ -9,6 +9,7 @@ Every MeeTube TV release, newest first. The phone app has its own changelog in [
 
 | Version | Released | Highlights |
 | :-- | :-- | :-- |
+| [**2.2.0**](#220) | 2026-12-28 | A compact sidebar, 30 or 60 fps kept, times in descriptions, a faster Legacy |
 | [**2.1.6**](#216) | 2026-12-24 | Downloads to watch with no internet, Trending back in Legacy, smoother live streams |
 | [**2.1.5**](#215) | 2026-12-23 | New videos right away, your quality stays, builds for older, LG and Samsung TVs |
 | [**2.1.1**](#211) | 2026-12-20 | Church live streams play, the clock is back in the player, louder videos |
@@ -27,6 +28,44 @@ Every MeeTube TV release, newest first. The phone app has its own changelog in [
 | [**1.0.0**](#100) | 2026-11-05 | First stable: in-app updates, Shorts player, faster starts |
 | [**0.0.1** Beta](#001-beta) | 2026-11-03 | First beta |
 
+
+## 2.2.0
+
+> **A compact sidebar, and a player that does what you expect**<br>
+> 📅 2026-12-28 · closes #71, #75, #76, #78, #80
+
+### New
+
+- **Compact sidebar**: a small button with the screen's icon and name takes the place of the icon strip, so videos get the full width. The sidebar opens over the screen as a rounded panel. Off until you turn it on in Settings, Screens.
+- **Plain glass**: the top bar, its pills and the clock use the same simple see-through glass as the sidebar. Off until you turn it on in Settings, Theme.
+- **Times in descriptions**: pick a line that starts or ends with a time and the video plays from there (#80).
+- **Audio track in Shorts**: when a Short has more than one, choose it under More (#76).
+- **Dolby sound** can be chosen on Android TV boxes that can play it or pass it to a receiver, in Settings, Playback, Audio codec. Auto stays on AAC (#39). I have no Dolby receiver to try it with, so tell me how it sounds on yours.
+
+### Changed
+
+- **30 or 60 fps stays**: pick 720p and the next videos stay at 30 fps, pick 720p60 and they stay at 60. A video that has only 60 fps at that quality still plays (#71).
+- **Back while paused** first hides the text and shows the full picture. The next Back leaves the video.
+- **Previous video**: press Down, then Left. If the video has played for a while, the first press starts it again and the second goes to the video before.
+- **Live streams** can go above 1080p when you are signed in and YouTube offers it to your account (#73). The picture may stop for a moment as it changes.
+- Tiles show a small play icon beside the view count. Settings, Screens, Views on tiles has the other styles, or hides the count.
+- Auto scroll in Shorts is off until you turn it on.
+- Russian and Ukrainian are up to date again, thanks to yursub (#75, #78).
+
+### Fixed
+
+- The first video shown below the player is now the one that plays next.
+- Changing the speed no longer blacks out the screen or drops the quality.
+- The sound stays right after a jump while a video plays at another speed.
+- Holding OK no longer starts the video on slow TVs.
+- The "OK to skip" notice no longer stays on the screen after you close a video.
+
+### Legacy
+
+- Videos open faster, and long videos keep playing when their link runs out.
+- Live streams start and seek better.
+- The player shows the number of comments.
+- Channels you block stay blocked, and one press marks a video Not interested.
 
 ## 2.1.6
 
