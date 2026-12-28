@@ -1813,10 +1813,11 @@ function meetube(pages: StartPage[], more: (pref: LanguagePref) => void, chat: (
                     { value: 'dislike', name: tr('Dislike'), note: '' },
                     { value: 'comments', name: tr('Comments'), note: '' },
                     { value: 'save', name: tr('Save'), note: '' },
-                    { value: 'chat', name: tr('Live chat'), note: '' },
+                    { value: 'chat', name: tr('Live chat'), note: '' }
+                ].concat(hasVoice() ? [{ value: 'voice', name: tr('Yandex voice-over'), note: '' }] : []).concat([
                     { value: 'subtitles', name: tr('Subtitles'), note: '' },
                     { value: 'mini', name: tr('Mini player'), note: '' }
-                ];
+                ]);
             }),
             // Its picture drawn for the app in the style of YouTube's
             pref(tr('Most replayed'), tr('A graph over the progress bar in MeeTube\'s player of the parts people watch again the most, from YouTube'),

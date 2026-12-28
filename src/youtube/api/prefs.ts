@@ -557,6 +557,9 @@ export interface Prefs {
     voiceDuck: number;
     voiceSubtitles: boolean;
     voiceChime: boolean;
+    /** The stored watchButtons list knows the translate button ('voice'): written since it is one of them, or given it
+     * once where it was stored from before (prefs) */
+    voiceButton: boolean;
 }
 
 /** The languages Yandex's voice-over speaks (its TTS), each by its own name */
@@ -702,7 +705,7 @@ var OSD_TEXTS = [100, 85, 60];
 /** volumeBoost's choices (%): 150 from the start (the owner's wish, 2026-12-20: louder by default) */
 export var BOOSTS = [100, 150, 200, 300];
 /** The watch page's buttons that can be taken away, in its order (player/watch-page.ts) */
-export var PLAYER_BUTTONS = ['channel', 'description', 'subscribe', 'previous', 'next', 'volume', 'like', 'dislike', 'comments', 'save', 'chat', 'subtitles', 'mini'];
+export var PLAYER_BUTTONS = ['channel', 'description', 'subscribe', 'previous', 'next', 'volume', 'like', 'dislike', 'comments', 'save', 'chat', 'voice', 'subtitles', 'mini'];
 
 /** The name AiSList's reports go under while the viewer typed none (Settings › Add-ons › AiSList): no one's, saying
  * MeeTube sent it (AiSList's extension sends what its user types there, "Anonymous" by its anonymous setting). Written
@@ -718,7 +721,7 @@ var DEFAULTS: Prefs = { skip: ['sponsor', 'selfpromo', 'interaction', 'intro', '
     screenOff: 'iris', castWakes: false, screenWake: 'any', dimAfter: 1, dimLevel: 70, versionCheck: 'notify',
     filterShorter: 0, filterLonger: 0, hideHome: [], hideSubs: [], hideSearch: [], hideChannel: [], hideLater: [], hideRelated: [], homeRows: [], hiddenRows: [],
     hiddenChannels: [], hiddenChannelsInSubs: false, keywords: [], keywordsIn: ['titles', 'channels', 'rows'], shorts: 'shown', shortsOn: [], shortsLast: 'shown',
-    voiceOn: false, voiceAuto: false, voiceLively: true, voiceTo: 'ru', voiceVolume: 100, voiceDuck: 20, voiceSubtitles: false, voiceChime: false };
+    voiceOn: false, voiceAuto: false, voiceLively: true, voiceTo: 'ru', voiceVolume: 100, voiceDuck: 20, voiceSubtitles: false, voiceChime: false, voiceButton: false };
 
 /** Read once (they are read on every key) and updated by setPref. Only changed settings are stored, so a new
  * default still applies to the rest: the TV's (shared) and the account's own, or the TV store's whole while no account
@@ -906,6 +909,12 @@ export function prefs(): Prefs {
     if (!(stored.watchButtons instanceof Array)) {
         delete stored.watchButtons;
     }
+    // The translate button (Yandex's voice-over) became one of the watch page's buttons: a list stored from before
+    // has it shown, as it always was, once (written back below; taken away there after, it stays away)
+    var voiceButton = stored.watchButtons instanceof Array && !stored.voiceButton;
+    if (voiceButton && (stored.watchButtons as string[]).indexOf('voice') < 0) {
+        stored.watchButtons = (stored.watchButtons as string[]).concat(['voice']);
+    }
     // (a margin not offered: the default)
     if (MARGINS.indexOf(stored.autoHideLeft as number) < 0) {
         delete stored.autoHideLeft;
@@ -957,6 +966,9 @@ export function prefs(): Prefs {
         read[name] = value !== undefined && value !== null && (value !== '' || EMPTY_KEPT[name]) ? value : defaultOf(name);
     }
     kept = read as unknown as Prefs;
+    if (voiceButton) {
+        setPrefs({ watchButtons: kept.watchButtons, voiceButton: true });
+    }
     return kept;
 }
 
@@ -999,6 +1011,10 @@ export function setPrefs(changes: Partial<Prefs>): void {
     if (changes.videoClock !== undefined && changes.videoClockBar === undefined) {
         // (when it shows is kept with it: without, it is read as the clock of before: prefs)
         changes.videoClockBar = prefs().videoClockBar;
+    }
+    if (changes.watchButtons !== undefined) {
+        // (a list written since the translate button is one of them: it is in there or taken away: prefs)
+        changes.voiceButton = true;
     }
     var mine = false;
     var tv = false;
