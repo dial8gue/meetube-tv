@@ -1042,10 +1042,10 @@ function tileFillRules(color: string, follows: boolean): string {
  * pad; bareRules sets the margin Settings › Screens › Auto-hide gives). It is the bar's, the microphone's and the pills'
  * parent that is marked (views/videos.ts SearchBar: by-search--capsule, by-search--voice). Glass only in the MeeTube
  * look (glassy); in every other a plain pill a step from the page's colour, no line round it, as YouTube's (issue #712).
- * The clock's pill is the same */
-function capsuleRules(glassy: boolean, light: boolean, text: string): string {
-    var fill = glassy ? GLASS_FILL : 'background-color: ' + (light ? 'rgba(0, 0, 0, .06)' : 'rgba(255, 255, 255, .1)') + '; ';
-    var edge = glassy ? GLASS_EDGE : 'none';
+ * The clock's pill is the same. Settings › Theme › Plain glass gives both the sidebar's glass, in every look */
+function capsuleRules(glass: Glass | null, light: boolean, text: string): string {
+    var fill = glass ? glass.fill : 'background-color: ' + (light ? 'rgba(0, 0, 0, .06)' : 'rgba(255, 255, 255, .1)') + '; ';
+    var edge = glass ? glass.edge : 'none';
     var bare = 'background-color: rgba(0, 0, 0, 0); background-image: none; box-shadow: none; color: ' + text + '; }\n';
     var lit = 'box-shadow: 0 0 0 3px ' + (light ? 'rgba(0, 0, 0, .25)' : 'rgba(255, 255, 255, .5)') + ', 0 6px 18px rgba(0, 0, 0, ' + (light ? '.2' : '.4') + '); -webkit-transform: scale(1.06); }\n';
     var cap = '.by-section.by-search--capsule ';
@@ -1080,22 +1080,40 @@ function capsuleRules(glassy: boolean, light: boolean, text: string): string {
         cap + '.by-search-mic--focused { ' + lit;
 }
 
-/** The glass of the MeeTube look's pills, as the fill and the edge of one (glassRules, capsuleRules) */
+/** The glass of a pill: its fill, its edge, and what stays of that edge under a ring of the pill's own (glassRules, capsuleRules) */
+interface Glass { fill: string; edge: string; under: string }
+
 var GLASS_FILL = 'background-color: rgba(255, 255, 255, .06); background-image: -webkit-linear-gradient(top, rgba(255, 255, 255, .26) 0, rgba(255, 255, 255, .06) 50%, rgba(255, 255, 255, .14) 100%); ';
-var GLASS_EDGE = 'inset 0 0 0 1px rgba(255, 255, 255, .28), inset 0 1px 0 rgba(255, 255, 255, .5), 0 6px 18px rgba(0, 0, 0, .28)';
+var GLASS_UNDER = ', inset 0 1px 0 rgba(255, 255, 255, .5), 0 6px 18px rgba(0, 0, 0, .28)';
+/** The MeeTube look's glossy glass */
+var GLOSSY: Glass = { fill: GLASS_FILL, edge: 'inset 0 0 0 1px rgba(255, 255, 255, .28)' + GLASS_UNDER, under: GLASS_UNDER };
+
+/** The floating sidebar's light from above and the line round its edge, on a light or a dark colour */
+function paneLight(light: boolean): string {
+    return 'linear-gradient(180deg, ' + (light ? 'rgba(255, 255, 255, .55), rgba(255, 255, 255, .2)' : 'rgba(255, 255, 255, .12), rgba(255, 255, 255, .03)') + ')';
+}
+
+function paneLine(light: boolean): string {
+    return light ? 'rgba(0, 0, 0, .12)' : 'rgba(255, 255, 255, .16)';
+}
+
+/** The floating sidebar's glass for the pills (Settings › Theme › Plain glass): the page's colour half see-through, no
+ * bright line along the top and no shadow */
+function plainGlass(color: string, light: boolean): Glass {
+    return { fill: 'background-color: rgba(' + channelsOf(color) + ', .5); background-image: ' + paneLight(light) + '; ',
+        edge: 'inset 0 0 0 1px ' + paneLine(light), under: '' };
+}
 
 /** The MeeTube look's pills (the topic pills, the search bar and its microphone, the tabs) as glass: a see-through white
  * fill lit from above, a fine light line round the edge, a bright line along the top and a soft shadow under. No blur
  * (a blurred backdrop costs the TV too much and cannot reach the video); the focused one stays solid white (the
- * stylesheet's) and the chosen topic keeps its ring */
-function glassRules(): string {
+ * stylesheet's) and the chosen topic keeps its ring. Or the sidebar's glass (plainGlass) */
+function glassRules(glass: Glass): string {
     var on = ':not([class*="--focused"])';
-    var fill = GLASS_FILL;
-    var edge = GLASS_EDGE;
     return ['.by-search-mic', '.by-search-bar', '.by-search-pill', '.by-tab'].map(function (n) {
         return n + on;
-    }).join(',\n') + ' { ' + fill + 'box-shadow: ' + edge + '; }\n' +
-        '.by-search-pill--on' + on + ' { box-shadow: inset 0 0 0 2px rgba(255, 255, 255, .85), ' + edge.slice(edge.indexOf('inset 0 1px')) + '; }\n' +
+    }).join(',\n') + ' { ' + glass.fill + 'box-shadow: ' + glass.edge + '; }\n' +
+        '.by-search-pill--on' + on + ' { box-shadow: inset 0 0 0 2px rgba(255, 255, 255, .85)' + glass.under + '; }\n' +
         '.by-tab--chosen' + on + ' { background-color: rgba(255, 255, 255, .2); }\n';
 }
 
@@ -1127,10 +1145,9 @@ function sidebarRules(color: string, style: string, floats?: boolean, seeThrough
     // (floating: the shade is a rounded panel of the sidebar's colour, lit from above, a line round its edge, clear of the
     // screen's edges; the icons stand in its middle as the stylesheet has them (no shift). Open, it is as wide as the
     // fitted names (setRailWidth), a width as a scale would stretch its corners)
-    var glass = 'linear-gradient(180deg, ' + (light ? 'rgba(255, 255, 255, .55), rgba(255, 255, 255, .2)' : 'rgba(255, 255, 255, .12), rgba(255, 255, 255, .03)') +
-        '), ' + (style ? picture : seeThrough ? 'rgba(' + channelsOf(color) + ', .5)' : color);
+    var glass = paneLight(light) + ', ' + (style ? picture : seeThrough ? 'rgba(' + channelsOf(color) + ', .5)' : color);
     var panel = '.by-rail-shade { left: ' + FLOAT_GAP + 'px; top: 96px; height: ' + (720 - 96 - 14) + 'px; width: ' + (metrics().rail.width - 2 * FLOAT_GAP) +
-        'px; border-radius: 34px; border: 1px solid ' + (light ? 'rgba(0, 0, 0, .12)' : 'rgba(255, 255, 255, .16)') + '; background: ' + glass + '; ' +
+        'px; border-radius: 34px; border: 1px solid ' + paneLine(light) + '; background: ' + glass + '; ' +
         '-webkit-transition: width .2s ease; will-change: auto; }\n' +
         '.by-rail--open .by-rail-shade { background: ' + glass + '; }\n' +
         // (edit mode: its title and rows start above the closed panel's top, so the panel does too)
@@ -1515,8 +1532,10 @@ export function applyLook(): void {
     setRules(2, (sideOwn ? sideColor + ' ' + sideStyle + (floats ? ' float' : '') + (floats && glassy ? ' glass' : '') : '') + (sideText ? ' text ' + sideText + ' ' + sideBack : ''), function () {
         return (sideOwn ? sidebarRules(sideColor, sideStyle, floats, floats && glassy) : '') + (sideText ? sidebarText(sideText, sideBack) : '');
     });
-    setRules(14, (glassy ? 'glass ' : '') + (light ? 'light ' : '') + text, function () {
-        return (glassy ? glassRules() : '') + capsuleRules(glassy, light, text) + SPIN_RULES;
+    var plainPills = prefs().plainGlass;
+    setRules(14, (glassy ? 'glass ' : '') + (plainPills ? 'plain ' + color + ' ' : '') + (light ? 'light ' : '') + text, function () {
+        var glass = plainPills ? plainGlass(color, light) : glassy ? GLOSSY : null;
+        return (glassy && glass ? glassRules(glass) : '') + capsuleRules(glass, light, text) + SPIN_RULES;
     });
     setRules(3, focus ? focus + ' ' + color : '', function () { return highlightRules(focus, color); });
     // (the inputs, and the buttons: their own colour, else the inputs'; each its own style, on the sheet's grey where

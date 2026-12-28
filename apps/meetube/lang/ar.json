@@ -1505,5 +1505,9 @@
   "This video can't be downloaded": "لا يمكن تنزيل هذا الفيديو",
   "Nothing downloaded yet. Hold OK on a video and choose Download.": "لم يتم تنزيل أي شيء بعد. اضغط OK مطولًا على فيديو واختر «تنزيل».",
   "Download quality": "جودة التنزيل",
-  "The quality videos are downloaded in. A higher one takes more space on the TV.": "الجودة التي تُنزَّل بها الفيديوهات. الجودة الأعلى تشغل مساحة أكبر على التلفزيون."
+  "The quality videos are downloaded in. A higher one takes more space on the TV.": "الجودة التي تُنزَّل بها الفيديوهات. الجودة الأعلى تشغل مساحة أكبر على التلفزيون.",
+  "Plain glass": "زجاج بسيط",
+  "How the top bar, its pills and the clock look": "شكل الشريط العلوي وأزراره والساعة",
+  "simple see-through glass, the same as the sidebar": "زجاج شفاف بسيط، مثل الشريط الجانبي",
+  "as the theme draws them": "كما يرسمها المظهر"
 }

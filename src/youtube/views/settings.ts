@@ -1578,7 +1578,10 @@ function meetube(pages: StartPage[], more: (pref: LanguagePref) => void, chat: (
             return themes().map(function (t) { return { value: t.id, name: t.name, note: '' }; });
         }, function (id) { applyTheme(String(id)); }));
     }
-    theme.push(coloursSetting(brand), fontSetting(), textSizeSetting(brand), tileSizeSetting(brand), iconsPageSetting(brand), signSetting(brand),
+    theme.push(coloursSetting(brand), fontSetting(), textSizeSetting(brand), tileSizeSetting(brand), iconsPageSetting(brand),
+        pref(tr('Plain glass'), tr('How the top bar, its pills and the clock look'), 'black.png', 'plainGlass',
+            onOff(tr('simple see-through glass, the same as the sidebar'), tr('as the theme draws them')), applyLookSoon),
+        signSetting(brand),
         // (the looks of Theme, each the same for everyone, and the account's own)
         whoSetting());
     // Branding, under its own small heading, where the TV has a home screen entry the app can change (webOS): its logo,
