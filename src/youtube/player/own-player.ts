@@ -1372,6 +1372,8 @@ export class OwnPlayer {
             statsShown: function () { return self.stats.shown; },
             captions: function (panel: SidePanel) { panel.push(tr('Subtitles'), function () { return self.subtitleLines(panel); }); },
             captionName: function () { return self.caption ? self.caption.name : tr('Off'); },
+            audio: function (panel: SidePanel) { panel.push(tr('Audio track'), function () { return self.audioLines(); }); },
+            audioName: function () { return self.streams && self.streams.audios.length > 1 && self.audioTrack ? self.audioTrack.name : ''; },
             ahead: function (short: Video) { self.onAhead(short, true); },
             channel: function (page: Page) { self.onPage(page); },
             watch: function (video: Video) { self.start({ id: video.id, title: video.title, channel: video.channel, t: 0 }); },
