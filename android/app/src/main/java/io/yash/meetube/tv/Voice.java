@@ -89,8 +89,9 @@ final class Voice {
     }
 
     /** A translation of the page's (JSON: id, title, duration s, from, to, lively, volume 0-1, chime: the ready
-     * sound as the speech starts where the service had to make it, and the video's sound to send where the service
-     * asks for it: audio {url, length}); its subtitles always come (cues) */
+     * sound as the speech starts where the service had to make it, the video's sound to send where the service
+     * asks for it: audio {url, length}, and auto: started by Automatically, so it stops ('same') where the service
+     * hears the video in the language translated to); its subtitles always come (cues) */
     void start(String json) {
         JSONObject o;
         try {
@@ -207,6 +208,16 @@ final class Voice {
         }
     }
 
+    /** Whether the service's language of the video (heard, '' not told) is the one translated to ("en-US" as "en") */
+    private static boolean sameLanguage(String heard, String to) {
+        if (heard.isEmpty() || to.isEmpty()) {
+            return false;
+        }
+        String a = heard.split("[-_]")[0];
+        String b = to.split("[-_]")[0];
+        return a.equalsIgnoreCase(b);
+    }
+
     /** The speech at url plays for j's video, on its clock (the app's thread); ring: the ready sound as it starts */
     private void play(Job j, String url, boolean ring) {
         if (j.cancelled || j != job || url.equals(playing)) {
@@ -302,6 +313,8 @@ final class Voice {
         final boolean chime;
         final String audio;
         final long audioLength;
+        /** Started by the page's Automatically: a video Yandex hears in the language translated to is left as it is */
+        final boolean auto;
         boolean lively;
         volatile boolean cancelled;
 
@@ -317,6 +330,7 @@ final class Voice {
             JSONObject a = o.optJSONObject("audio");
             audio = a != null ? a.optString("url") : "";
             audioLength = a != null ? a.optLong("length") : 0;
+            auto = o.optBoolean("auto");
         }
 
         @Override
@@ -374,6 +388,15 @@ final class Voice {
                 }
                 if (!a.language.isEmpty()) {
                     language = a.language;
+                }
+                // (by itself, and the video already in that language: nothing to translate; the page stops it)
+                if (auto && sameLanguage(language, to)) {
+                    try {
+                        tell(this, "same", new JSONObject().put("language", language));
+                    } catch (JSONException e) {
+                        // (nothing to tell)
+                    }
+                    return;
                 }
                 switch (a.status) {
                     case Vot.FINISHED:

@@ -8,14 +8,16 @@ import { tr } from '../core/i18n.js';
 import { android } from '../core/platform.js';
 import { pageToken } from '../core/store.js';
 import { prefs } from './prefs.js';
-import { smallestSound, streams } from './streams.js';
+import { base, smallestSound, streams, Streams } from './streams.js';
 
 /** How a voice-over goes, as the shell tells it: 'asking', 'waiting' (remaining s), 'sending' (done of all pieces of
- * the video's sound), 'on' (the speech plays), 'error' (why: 'sound', 'network', 'service', 'account', 'time',
- * 'speech'; text: the service's own words) */
+ * the video's sound), 'on' (the speech plays), 'same' (started by Automatically, the video is already spoken in the
+ * language translated to: language, as YouTube or Yandex heard it; nothing to translate), 'error' (why: 'sound',
+ * 'network', 'service', 'account', 'time', 'speech'; text: the service's own words) */
 export interface VoiceState {
     id: string;
     state: string;
+    language?: string;
     lively?: boolean;
     remaining?: number;
     done?: number;
@@ -59,8 +61,11 @@ export function hearVoice(state: (state: VoiceState) => void, cues: (id: string,
     };
 }
 
-/** The voice-over of video id asked for (its title and length, s): its sound's address looked up first, as a guest */
-export function startVoice(id: string, title: string, duration: number): void {
+/** The voice-over of video id asked for (its title and length, s): its sound's address looked up first, as a guest.
+ * auto: Settings' Automatically started it, so a video YouTube says is spoken in the language translated to is left as
+ * it is ('same', nothing asked of Yandex); the shell too stops there if Yandex hears that language (from the button:
+ * asked whatever the language) */
+export function startVoice(id: string, title: string, duration: number, auto: boolean): void {
     var shell = android();
     if (!shell || !shell.voice) {
         return;
@@ -68,22 +73,53 @@ export function startVoice(id: string, title: string, duration: number): void {
     asked = id;
     var p = prefs();
     var lively = p.voiceLively && yandexLogin() !== null;
+    var tell = function (s: VoiceState): void {
+        if (asked === id && heard) {
+            heard(s);
+        }
+    };
     var ask = function (audio: { url: string; length: number } | null): void {
         if (asked !== id) {
             return;
         }
         shell!.voice!(JSON.stringify({ id: id, title: title, duration: duration, from: 'auto', to: p.voiceTo, lively: lively,
-            volume: p.voiceVolume / 100, chime: p.voiceChime, audio: audio }), pageToken());
+            volume: p.voiceVolume / 100, chime: p.voiceChime, audio: audio, auto: auto }), pageToken());
     };
-    if (heard) {
-        heard({ id: id, state: 'asking', lively: lively });
+    // (by itself: the chip says nothing until the video's language is known not to be the one translated to)
+    if (!auto) {
+        tell({ id: id, state: 'asking', lively: lively });
     }
     streams(id).then(function (s) {
+        var spoken = auto ? spokenLanguage(s) : '';
+        if (spoken && base(spoken).toLowerCase() === base(p.voiceTo)) {
+            tell({ id: id, state: 'same', language: spoken });
+            return;
+        }
+        if (auto) {
+            tell({ id: id, state: 'asking', lively: lively });
+        }
         var f = smallestSound(s);
         ask(f ? { url: f.url, length: f.length } : null);
     }, function () {
+        if (auto) {
+            tell({ id: id, state: 'asking', lively: lively });
+        }
         ask(null);
     });
+}
+
+/** The language the video is spoken in as YouTube knows it ('' not known): its original audio track's ("en.4", where
+ * it has dubs), else that of the speech recognition subtitles of its default audio */
+function spokenLanguage(s: Streams): string {
+    var original = s.audios.filter(function (t) { return t.original && !!t.id; })[0];
+    if (original) {
+        return original.id.split('.')[0];
+    }
+    if (s.translations && s.translations.heard) {
+        return s.translations.heard;
+    }
+    var asr = s.captions.filter(function (c) { return c.kind === 'asr' && !!c.language; })[0];
+    return asr ? asr.language : '';
 }
 
 /** No voice-over any more */

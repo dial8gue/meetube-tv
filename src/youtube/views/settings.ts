@@ -2807,7 +2807,13 @@ export class SettingsView implements View {
 
     /** The Yandex sign-in (Settings › Add-ons › Yandex voice-over › Yandex account) over the whole screen */
     private openYandex(): void {
-        this.yandex = this.yandex || new YandexPage(this.el);
+        var self = this;
+        if (!this.yandex) {
+            this.yandex = new YandexPage(this.el);
+            // (signed in or out with no key of ours closing the page: the sign-in's answer comes by itself; the
+            // account's button and its line say so at once)
+            this.yandex.changed = function () { self.redrawn(true); };
+        }
         this.yandex.open();
     }
 

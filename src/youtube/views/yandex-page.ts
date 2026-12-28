@@ -117,8 +117,9 @@ export class YandexPage {
             }
             if (login !== null) {
                 toast(login ? tr('Signed in to Yandex as {1}', login) : tr('Signed in to Yandex'), 'check');
-                self.changed();
+                // (closed first: Settings under it is drawn anew only once no page is over it)
                 self.close();
+                self.changed();
                 return;
             }
             self.show();
