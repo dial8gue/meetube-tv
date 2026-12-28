@@ -35,7 +35,9 @@ android {
     compileSdk = 36
 
     defaultConfig {
-        applicationId = info["id"] as String + if (sideBySide) ".v2" else ""
+        // (github.com/dial8gue/meetube-tv's own app, beside MeeTube TV's: appinfo.json's id stays the webOS and
+        // Tizen apps')
+        applicationId = "com.dial8gue.meetube" + if (sideBySide) ".v2" else ""
         // Android TV 5.1 and newer
         minSdk = 22
         targetSdk = 36

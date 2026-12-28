@@ -4,9 +4,8 @@
 # - Signed with the key in the secrets SIGNING_KEY (the .jks in base64), KEY_STORE_PASSWORD, ALIAS and KEY_PASSWORD
 #   where they are set: each build then installs over the one before. Without them a key of the run's own signs it, and
 #   the build before must be uninstalled first.
-# - Side by side (the default): installed beside the released app, as "MeeTube TV 2" (io.yash.meetube.tv.v2), so the
-#   released one and its settings stay. Off (by hand only): the app's own id, installed over a build signed by the
-#   same key.
+# - The app's own id (com.dial8gue.meetube): with the release key it installs over a release (release-dial8gue.yml)
+#   and the build before, settings kept.
 name: Build Android
 run-name: ${{ github.event_name == 'workflow_dispatch' && 'Test build' || github.event.head_commit.message }}
 
@@ -14,11 +13,6 @@ on:
   push:
     branches: [ "**" ]
   workflow_dispatch:
-    inputs:
-      side_by_side:
-        description: "Install beside the released app (MeeTube TV 2)"
-        type: boolean
-        default: true
 
 permissions:
   contents: read
@@ -81,13 +75,11 @@ jobs:
           npx tsc --noEmit -p .
 
       - name: Build
-        env:
-          SIDE_BY_SIDE: ${{ github.event_name != 'workflow_dispatch' || inputs.side_by_side }}
         run: |
           npm run build
           cd android
           chmod +x gradlew
-          ./gradlew :app:assembleStandardRelease $([ "$SIDE_BY_SIDE" = "true" ] && echo -PsideBySide)
+          ./gradlew :app:assembleStandardRelease
 
       - name: Collect the APK
         id: apk

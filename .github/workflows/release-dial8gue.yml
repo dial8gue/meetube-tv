@@ -1,0 +1,106 @@
+# Publishes a release of github.com/dial8gue/meetube-tv's app (com.dial8gue.meetube): the standard APK and the list of
+# releases the app's updater reads (meetube_tv.json, src/youtube/api/update.ts: from the latest release's files).
+# - Bump "version" in apps/meetube/appinfo.json and package.json (x.y.z, each below 100; above the one installed, or
+#   the TVs are offered nothing), put "## X.Y.Z" with its lines on top of CHANGELOG.md, push main, then the tag vX.Y.Z.
+# - The release's notes are that changelog section; the updater shows its "- " lines.
+# Secrets: SIGNING_KEY (the .jks in base64), KEY_STORE_PASSWORD, ALIAS, KEY_PASSWORD. Every release must use the same
+# key, or the TVs refuse the update.
+name: Release (dial8gue)
+run-name: MeeTube TV ${{ github.ref_name }}
+
+on:
+  push:
+    tags: [ "v*" ]
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    name: Build and publish
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@df4cb1c069e1874edd31b4311f1884172cec0e10 # v6.0.3
+
+      - name: Check the version
+        id: meta
+        run: |
+          V="${GITHUB_REF_NAME#v}"
+          OWN=$(python3 -c "import json; print(json.load(open('apps/meetube/appinfo.json'))['version'])")
+          if [ "$V" != "$OWN" ]; then echo "::error::tag $GITHUB_REF_NAME, appinfo.json says $OWN"; exit 1; fi
+          if ! grep -qx "## $V" CHANGELOG.md; then echo "::error::CHANGELOG.md has no '## $V'"; exit 1; fi
+          echo "version=$V" >> "$GITHUB_OUTPUT"
+
+      - name: Set up Node
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: '24'
+          cache: 'npm'
+
+      - name: Set up JDK 17
+        uses: actions/setup-java@be666c2fcd27ec809703dec50e508c2fdc7f6654 # v5.2.0
+        with:
+          java-version: '17'
+          distribution: 'temurin'
+          cache: 'gradle'
+
+      - name: Signing key
+        env:
+          SIGNING_KEY: ${{ secrets.SIGNING_KEY }}
+          KEY_STORE_PASSWORD: ${{ secrets.KEY_STORE_PASSWORD }}
+          ALIAS: ${{ secrets.ALIAS }}
+          KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
+        run: |
+          if [ -z "$SIGNING_KEY" ]; then echo "::error::SIGNING_KEY secret is missing"; exit 1; fi
+          echo "$SIGNING_KEY" | base64 --decode > "$RUNNER_TEMP/release.jks"
+          {
+            echo "storeFile=$RUNNER_TEMP/release.jks"
+            echo "storePassword=$KEY_STORE_PASSWORD"
+            echo "keyAlias=$ALIAS"
+            echo "keyPassword=$KEY_PASSWORD"
+          } > keystore.properties
+
+      - name: Check the code
+        run: |
+          npm ci --no-audit --no-fund
+          npx tsc --noEmit -p .
+
+      - name: Build
+        run: |
+          npm run build
+          cd android
+          chmod +x gradlew
+          ./gradlew :app:assembleStandardRelease
+
+      - name: Collect the APK, the list and the notes
+        env:
+          V: ${{ steps.meta.outputs.version }}
+        run: |
+          mkdir dist
+          cp android/app/build/outputs/apk/standard/release/app-standard-release.apk "dist/MeeTubeTV_${V}.apk"
+          python3 - <<'EOF'
+          import json, os, re
+          v = os.environ["V"]
+          repo = os.environ["GITHUB_REPOSITORY"]
+          tag = os.environ["GITHUB_REF_NAME"]
+          text = open("CHANGELOG.md", encoding="utf-8").read().splitlines()
+          start = text.index("## " + v) + 1
+          end = next((i for i in range(start, len(text)) if text[i].startswith("## ")), len(text))
+          section = text[start:end]
+          lines = [re.sub(r"\*\*|`", "", l[2:]).strip() for l in section if l.startswith("- ")]
+          x, y, z = (int(n) for n in v.split("."))
+          apk = f"https://github.com/{repo}/releases/download/{tag}/MeeTubeTV_{v}.apk"
+          # (one build: both kinds the app may ask for name it)
+          listing = {"package": {"downloadUrl": apk, "downloadUrl_standard": apk, "downloadUrl_with_legacy": apk},
+                     v: {"versionCode": x * 10000 + y * 100 + z, "changelog": lines}}
+          json.dump(listing, open("dist/meetube_tv.json", "w", encoding="utf-8"), ensure_ascii=False, indent=2)
+          open("notes.md", "w", encoding="utf-8").write("\n".join(section).strip() + "\n")
+          EOF
+          cat dist/meetube_tv.json
+
+      - name: Publish the release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          V: ${{ steps.meta.outputs.version }}
+        run: gh release create "$GITHUB_REF_NAME" dist/* --title "MeeTube TV $V" --notes-file notes.md

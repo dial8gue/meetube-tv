@@ -19,7 +19,8 @@ import { utcDate } from '../core/time.js';
 import { prefs } from './prefs.js';
 
 /** The list of releases: each version (x.y.z) with its changelog, and under "package" the newest one's APKs */
-var LIST = 'https://raw.githubusercontent.com/yashoncode/meetube-tv/main/meetube_tv.json';
+// (github.com/dial8gue/meetube-tv's releases: each one carries its own list, .github/workflows/release-dial8gue.yml)
+var LIST = 'https://github.com/dial8gue/meetube-tv/releases/latest/download/meetube_tv.json';
 var KEY = 'youtube.update';
 /** A check waits this long after the app has started, and this long again while something is in its way */
 var START_MS = 30000;

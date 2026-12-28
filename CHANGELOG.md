@@ -9,6 +9,7 @@ Every MeeTube TV release, newest first. The phone app has its own changelog in [
 
 | Version | Released | Highlights |
 | :-- | :-- | :-- |
+| [**2.1.60**](#2160) | 2026-12-28 | Yandex voice-over, updates from github.com/dial8gue/meetube-tv |
 | [**2.1.6**](#216) | 2026-12-24 | Downloads to watch with no internet, Trending back in Legacy, smoother live streams |
 | [**2.1.5**](#215) | 2026-12-23 | New videos right away, your quality stays, builds for older, LG and Samsung TVs |
 | [**2.1.1**](#211) | 2026-12-20 | Church live streams play, the clock is back in the player, louder videos |
@@ -27,6 +28,18 @@ Every MeeTube TV release, newest first. The phone app has its own changelog in [
 | [**1.0.0**](#100) | 2026-11-05 | First stable: in-app updates, Shorts player, faster starts |
 | [**0.0.1** Beta](#001-beta) | 2026-11-03 | First beta |
 
+
+## 2.1.60
+
+> **Yandex voice-over**<br>
+> 📅 2026-12-28
+
+### New
+
+- **Yandex voice-over**: Yandex translates the video and speaks the translation over it, with the video's own sound lowered. Turn it on in Settings, Add-ons, Yandex voice-over, then press the translate button under a video.
+- **Lively voices** with a Yandex account: sign in with your phone by a code to scan, then type the 7-digit code Yandex shows.
+- **Yandex's subtitles** in the language of the translation, as a choice of the player's Subtitles.
+- Its own app beside MeeTube TV (com.dial8gue.meetube), updated from github.com/dial8gue/meetube-tv.
 
 ## 2.1.6
 

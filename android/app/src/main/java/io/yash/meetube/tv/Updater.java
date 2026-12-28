@@ -25,7 +25,7 @@ final class Updater {
 
     private static final String STATUS = "io.yash.meetube.tv.UPDATE_STATUS";
     /** Only the app's own releases are downloaded, whatever the page asks */
-    private static final String FROM = "https://github.com/yashoncode/meetube-tv/releases/download/";
+    private static final String FROM = "https://github.com/dial8gue/meetube-tv/releases/download/";
 
     private final Context context;
     private final Say say;
