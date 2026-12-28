@@ -416,6 +416,10 @@ export function watchInfoOf(reply: any): WatchInfo {
     var queue = list && list.playlistId && inList === list.playlistId ? { title: text(list.title), total: +list.totalVideos || 0, videos: playable(rows.slice(0, 1)) } :
         undefined;
     var related = queue ? playable(rows.slice(1)) : playable(rows);
+    var next = get(sets[0], 'nextVideoRenderer', 'maybeHistoryEndpointRenderer', 'endpoint', 'watchEndpoint', 'videoId') ||
+        get(sets[0], 'autoplayVideoRenderer', 'autonavEndpointRenderer', 'endpoint', 'watchEndpoint', 'videoId') || '';
+    // (the video that plays next is the first tile under the video)
+    related = related.filter(function (v) { return v.id === next; }).concat(related.filter(function (v) { return v.id !== next; }));
     var info: WatchInfo = {
         title: text(meta.title),
         channel: text(owner.title),
@@ -428,8 +432,7 @@ export function watchInfoOf(reply: any): WatchInfo {
         published: text(meta.publishedTimeText),
         likes: likes,
         related: related,
-        next: get(sets[0], 'nextVideoRenderer', 'maybeHistoryEndpointRenderer', 'endpoint', 'watchEndpoint', 'videoId') ||
-            get(sets[0], 'autoplayVideoRenderer', 'autonavEndpointRenderer', 'endpoint', 'watchEndpoint', 'videoId') || '',
+        next: next,
         comments: get(panel('comment-item-section'), 'content', 'sectionListRenderer', 'contents', 0, 'itemSectionRenderer', 'continuations', 0,
             'reloadContinuationData', 'continuation') || '',
         commentCount: text(get(panel('comment-item-section'), 'header', 'engagementPanelTitleHeaderRenderer', 'contextualInfo')),

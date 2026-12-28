@@ -119,6 +119,9 @@ export interface ShortsHost {
     /** The subtitles' choices pushed over the panel's list, and the name of those shown (Off: none) */
     captions(panel: SidePanel): void;
     captionName(): string;
+    /** The audio tracks (YouTube's dubs) pushed over the panel's list, and the name of the one playing ('': the Short has one alone) */
+    audio(panel: SidePanel): void;
+    audioName(): string;
     /** Loads short ahead (the player's preload: its streams and first media) */
     ahead(short: Video): void;
     /** Opens a channel's page (the player closes; Back from it comes back here) */
@@ -1199,6 +1202,11 @@ export class ShortsView {
                 { label: tr('Save to playlist'), stay: true, action: function () { openSaveTo(panel, short, true); } },
                 { label: tr('Subtitles'), under: self.host.captionName(), stay: true, action: function () { self.host.captions(panel); } }
             ];
+            // (issue #76)
+            var audio = self.host.audioName();
+            if (audio) {
+                lines.push({ label: tr('Audio track'), under: audio, stay: true, action: function () { self.host.audio(panel); } });
+            }
             if (not) {
                 var command = not.command;
                 lines.push({ label: not.title, action: function () {

@@ -45,7 +45,7 @@ import { forgetSpeeds, keptCount, KeptSpeed, keptSpeeds, setKeptSpeed, speedChan
 import { AI_NAME, BOOSTS, CAPTION_SIZES, Choice, CLOCK_STYLES, Choices, ChoiceSetting, DUCKS, HIGHEST, HomeRow, MARGINS, prefDefault, prefs, Prefs, setNames, setPref, Value, VOICE_LANGUAGES, VOLUMES, JUMPS } from '../api/prefs.js';
 import { keyName, shortcutOf, shortcuts } from '../api/shortcuts.js';
 import { PARTS } from '../api/sponsorblock.js';
-import { codecPlays, codecUntried, hdrBlocked, hdrState, routeState, smallScreen, soundName, soundPlays, SOUNDS } from '../api/streams.js';
+import { codecPlays, codecUntried, hdrBlocked, hdrState, routeState, smallScreen, soundName, soundPlays, SOUNDS, shellSound } from '../api/streams.js';
 import { appKind, appVersion, checkAgain, hasVersionCheck, legacyFits, newerVersion, STANDARD, updateNow, WITH_LEGACY } from '../api/update.js';
 import { account } from '../api/youtube.js';
 import { apply, askToClear } from '../ui/account.js';
@@ -391,7 +391,7 @@ function autoHideSetting(apply: () => void, tryIt: (side: string, px: number | n
             if (channels && side) {
                 list.push(channels);
             }
-            list.push(margin('margin-left', prefs().autoHideLeft, on.indexOf('sidebar') >= 0),
+            list.push(margin('margin-left', prefs().autoHideLeft, on.indexOf('sidebar') >= 0 || prefs().compactSidebar),
                 { value: 'top', name: tr('Search bar and clock'), note: tr('they show as you go up to the search bar or open the sidebar') });
             if (channels && !side) {
                 list.push(channels);
@@ -1203,7 +1203,9 @@ export function soundChoices(): Choice[] {
     var without = tr('a video without it plays as with Auto');
     var surround = prefs().sabr ? tr('surround sound; a video without it plays with AAC') :
         tr('requires SABR: only SABR has this sound, so while it is chosen videos are fetched by SABR, which starts a bit slower; a video without it plays with AAC');
-    return ([{ value: 'auto', name: tr('Auto'), note: tr('Dolby Digital 5.1 where a video has it, else AAC') }] as Choice[]).concat(SOUNDS.map(function (sound) {
+    // (Dolby that Android's own player alone plays is never Auto's: api/streams.ts shellSound)
+    var auto = shellSound('ac3') && soundPlays('ac3') ? tr('AAC; Dolby sound plays only when you choose it here') : tr('Dolby Digital 5.1 where a video has it, else AAC');
+    return ([{ value: 'auto', name: tr('Auto'), note: auto }] as Choice[]).concat(SOUNDS.map(function (sound) {
         return !soundPlays(sound) ? { value: sound, name: soundName(sound), note: tr('this TV cannot play it'), off: true } :
             { value: sound, name: soundName(sound), note: sound === 'aac' || sound === 'opus' ? without : surround };
     }));
@@ -1582,7 +1584,10 @@ function meetube(pages: StartPage[], more: (pref: LanguagePref) => void, chat: (
             return themes().map(function (t) { return { value: t.id, name: t.name, note: '' }; });
         }, function (id) { applyTheme(String(id)); }));
     }
-    theme.push(coloursSetting(brand), fontSetting(), textSizeSetting(brand), tileSizeSetting(brand), iconsPageSetting(brand), signSetting(brand),
+    theme.push(coloursSetting(brand), fontSetting(), textSizeSetting(brand), tileSizeSetting(brand), iconsPageSetting(brand),
+        pref(tr('Plain glass'), tr('How the top bar, its pills and the clock look'), 'black.png', 'plainGlass',
+            onOff(tr('simple see-through glass, the same as the sidebar'), tr('as the theme draws them')), applyLookSoon),
+        signSetting(brand),
         // (the looks of Theme, each the same for everyone, and the account's own)
         whoSetting());
     // Branding, under its own small heading, where the TV has a home screen entry the app can change (webOS): its logo,
@@ -1710,6 +1715,9 @@ function meetube(pages: StartPage[], more: (pref: LanguagePref) => void, chat: (
             // (the sidebar in edit mode, the keys in it: main.ts editSidebar; Back there comes back to this row)
             pageSetting(tr('Edit sidebar'), tr('The sidebar\'s entries in your own order, and the ones you don\'t use hidden'), pic('location'), sidebar,
                 tr('Edit sidebar'), sidebarNote),
+            // (taken as Auto-hide is: main.ts autoHide)
+            pref(tr('Compact sidebar'), tr('How the sidebar shows beside the screens'), pic('location'), 'compactSidebar',
+                onOff(tr('a small button with the screen\'s name; the sidebar opens over the screen'), tr('the sidebar\'s icons stay beside the screens')), hide),
             // (taken by the app at once, the screens moved behind the choices: main.ts autoHide; its margins in its
             // choices, each shown on the app as the focus is on it, set by OK: main.ts tryMargins)
             autoHideSetting(hide, margin),
@@ -1864,6 +1872,7 @@ function meetube(pages: StartPage[], more: (pref: LanguagePref) => void, chat: (
             ]),
             // (the screens draw their rows again as they show next: api/filters.ts stampedOn; the player's with its next video)
             pref(tr('Views on tiles'), tr('The channel, views and age under a tile'), pic('send_feedback'), 'tileViews', [
+                { value: 'icon', name: tr('With an icon'), note: '\u25b7 ' + shortCount(20000) },
                 { value: 'word', name: tr('With the word'), note: trn(VIEWS, 20000, shortCount(20000)) },
                 { value: 'number', name: tr('Number only'), note: shortCount(20000) },
                 { value: 'hidden', name: tr('Hidden'), note: '' }

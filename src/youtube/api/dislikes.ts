@@ -136,6 +136,8 @@ export function shortCount(n: number, code?: string): string {
 
 /** A views count's text, by its plural forms */
 export var VIEWS = '{1} view|{1} views';
+/** Stands before a count in a tile's line where the views' icon goes (ui/tile-row.ts fillLine draws it) */
+export var VIEWS_ICON = '\u25b7\u200a';
 /** What stands between the parts of a tile's line: YouTube's dot, or its no-break space among plain ones
  * ("Name  \u00a0  20\u00a0tys.  \u00a0  9h ago"; the one in a count stands alone) */
 var BETWEEN = /(\s*\u2022\s*|\s{2,})/;
@@ -176,7 +178,7 @@ function makeViewRules(): { bare: RegExp; millions: RegExp; worded: RegExp[] } {
         }) };
 }
 
-/** A video tile's line with its view count as Settings › Screens › Views on tiles has it: with its word ("20K views"), the
+/** A video tile's line with its view count as Settings › Screens › Views on tiles has it: with its icon or its word ("20K views"), the
  * number alone, or gone. The count is the last part of the line that is one, with its word or without; a line with none
  * stays as it is. named: a line that starts with the channel's name, which is no count where it stands alone */
 export function viewsLine(line: string, named?: boolean): string {
@@ -198,8 +200,8 @@ export function viewsLine(line: string, named?: boolean): string {
         }
         if (way === 'hidden') {
             parts.splice(Math.max(0, i - 1), 2);
-        } else if (way === 'number') {
-            parts[i] = count || worded![1] || part;
+        } else if (way === 'number' || way === 'icon') {
+            parts[i] = (way === 'icon' ? VIEWS_ICON : '') + (count || worded![1] || part);
         } else if (count) {
             // (a shortened count takes the form of a round thousand or million)
             parts[i] = trn(VIEWS, /^[\d.,\s]+$/.test(count) ? +count.replace(/\D/g, '') : rules.millions.test(count) ? 1e6 : 1000, count);

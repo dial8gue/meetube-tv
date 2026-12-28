@@ -320,6 +320,11 @@ export class FeedHost {
         this.feed.cover(covered);
     }
 
+    /** Its rows are scrolled past their first (the compact sidebar's button goes up: main.ts drawPageClass) */
+    deep(): boolean {
+        return this.feed.deep();
+    }
+
     renewIfOld(): void {
         this.feed.renewIfOld();
     }
@@ -1007,6 +1012,11 @@ export class FeedView implements View {
                 this.toldBar(focused && this.at === 'bar');
             }
         }
+    }
+
+    /** Its rows are scrolled past their first (Screen.deep); a list's lines keep their place beside its header */
+    deep(): boolean {
+        return this.at === 'rows' && this.stack.index > 0 && !this.list;
     }
 
     /** Tells opts.onScrolled whether the riding bar is up out of sight (opts.barScrolls), where that changed */

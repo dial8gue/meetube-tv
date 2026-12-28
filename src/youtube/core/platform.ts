@@ -68,6 +68,9 @@ export interface AndroidShell {
      * arib-std-b67: HLG; its 10-bit profile for that range), at this size and frame rate (0: any). Missing in shells
      * built before it */
     decodesHdr?(codec: string, eotf: string, width: number, height: number, fps: number): boolean;
+    /** Whether the app's own player plays this Dolby sound (ac-3, ec-3) in 5.1 here: the sound output in use now takes
+     * it as it is, or the device decodes it. Missing in shells built before it */
+    playsSound?(codec: string): boolean;
     /** The device's maker, model and Android version. Missing in shells
      * built before it */
     device?(): string;

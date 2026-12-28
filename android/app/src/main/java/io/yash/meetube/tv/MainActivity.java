@@ -1783,6 +1783,14 @@ public class MainActivity extends Activity {
             return profiles != null && decoder(type, true, profiles, width, height, fps, true);
         }
 
+        /** Whether the app's own player plays this Dolby sound (ac-3, ec-3) in 5.1 on the sound output in use now
+         * (src/core/platform.ts playsSound). On HDMI it is the receiver's or TV's own word, so the page asks again
+         * when the app comes back to the front */
+        @JavascriptInterface
+        public boolean playsSound(String codec) {
+            return NativeVideo.playsSound(MainActivity.this, codec);
+        }
+
         /** Which build this is: "standard", or "with_legacy" (Legacy mode inside): api/update.ts */
         @JavascriptInterface
         public String kind() {

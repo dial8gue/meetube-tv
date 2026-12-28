@@ -19,7 +19,7 @@
 
 import { fakedPlayer, fakedStreams } from '../core/fake-net.js';
 import { ABORTED, abortSent, getText, HttpError, query } from '../core/http.js';
-import { keySystemFor, keySystemOf, keysPrefixed, prefixedHere, standardHere } from './key-system.js';
+import { keySystemFor, keySystemOf, standardHere } from './key-system.js';
 import { language, tr } from '../core/i18n.js';
 import { android, AndroidShell, nativeLayer } from '../core/platform.js';
 import { problem, quiet, rawOf, wasTold } from '../core/problems.js';
@@ -193,7 +193,7 @@ export interface Streams {
      * viewers, for some videos, a list with AV1 alone above 1080p and H.264 below: a TV without AV1 then plays a 4K
      * video in HDR at 1080p in SDR; seen 2026-11-24, as a guest for two of eleven videos, the account's list of the
      * same videos whole). The other method's list may have it in a codec it does play: playableStreams asks (shortOf,
-     * fuller) */
+     * fuller). Of a guest's live stream: its list may be short (liveShort) */
     short: boolean;
     /** The video has formats in HDR that this device plays (and that may still play in this run: playableHdr), and
      * upscaled copies ("Super resolution"), kept or not: the player offers a switch for each only where there is
@@ -944,15 +944,12 @@ export interface Drm {
     cpn: string;
     /** When the reply came (ms): the media server holds a playback's first pieces about 3 s counted from then */
     at: number;
-    /** The key system it plays by (api/key-system.ts: 'playready'; none named: Widevine), and whether by the older
-     * prefixed interface (player/keys.ts) */
+    /** The key system it plays by (api/key-system.ts: 'playready'; none named: Widevine) */
     system?: string;
-    prefixed?: boolean;
 }
 
-/** Whether this device plays copy-protected formats itself: a browser with a key system interface (the standard one,
- * or the older prefixed one: api/key-system.ts) and Media Source (webOS 3 and later; webOS 1-2 have neither key
- * interface); on Android its own player, where it is on in
+/** Whether this device plays copy-protected formats itself: a browser with the standard key system
+ * interface (api/key-system.ts) and Media Source (webOS 3 and later); on Android its own player, where it is on in
  * Settings and the APK's shell has a key system's way (android/native.ts drm: Android's Widevine; the web view's
  * refuses the key system, seen 2026-12-01 on the emulator: such a video goes to YouTube's player there, as before) */
 export function drmHere(): boolean {
@@ -960,7 +957,7 @@ export function drmHere(): boolean {
         var layer = nativeLayer() as { drm?: boolean } | undefined;
         return !!layer && !!layer.drm && prefs().nativePlayer;
     }
-    return (standardHere() || prefixedHere()) && typeof MediaSource !== 'undefined';
+    return standardHere() && typeof MediaSource !== 'undefined';
 }
 
 /** Whether every format of a protected reply has an address: of its own (as most have), or signed (signatureCipher:
@@ -1052,7 +1049,7 @@ function protectedBy(system: string, id: string, reply: any, script: PlayerScrip
         });
     })).then(function () {
         var s = streamsOf(reply, true, function (f) { return drmPlayable(f, system); });
-        s.drm = { id: id, params: reply.streamingData.drmParams || '', cver: cver, cpn: newCpn(), at: at, system: system, prefixed: keysPrefixed() };
+        s.drm = { id: id, params: reply.streamingData.drmParams || '', cver: cver, cpn: newCpn(), at: at, system: system };
         return s;
     }, function (e: Error) {
         throw (sigFailed ? { status: 'PROTECTED', reason: 'YouTube sent the account copy-protected formats only, signed (their signature: ' + e.message + ')' } :
@@ -1222,7 +1219,9 @@ export function playableStreams(id: string, sabrFirst: boolean, asking?: Asking,
         // when it answered "no SABR stream" and the guest path was asked), the account's kept for where it is
         // refused (what that teaches: learned); not once the viewer has gone
         if (guestLiveToo(s, sabr) && stillWanted(asking, false)) {
-            return by(false).then(null, function (e: NoStreams) { return learned(true, e, s, guestCame); });
+            // (the account's, at hand, where the guest's list may be short and theirs is higher: liveShort)
+            return by(false).then(function (guest) { return shortList(guest) ? fuller(guest, s) : guest; },
+                function (e: NoStreams) { return learned(true, e, s, guestCame); });
         }
         // (a guest's live stream where this TV's are refused about 30 s in: the account's instead, from the start, one
         // request more; theirs failing, the guest's as before)
@@ -1235,6 +1234,17 @@ export function playableStreams(id: string, sabrFirst: boolean, asking?: Asking,
         // request for a refusal)
         if (!shortOf(s) || !stillWanted(asking, !sabr) || sabr && (botOn() || past)) {
             return s;
+        }
+        // (a live stream's start waits for no other list, as its own is H.264 alone for most streams with nothing higher
+        // too (liveShort): the account's is taken where it is here already, asked with the tile; else the player goes up
+        // to it once the picture moves, fullerLater)
+        if (s.live && asking) {
+            var had = keptOf(id, !sabr, Date.now());
+            if (!had || !had.got) {
+                return s;
+            }
+            reread(had.got);
+            return fuller(s, had.got);
         }
         return orFuller(s, function () { return sabr ? streams(id) : sabrStreams(id); });
     }, function (e: NoStreams) {
@@ -1374,9 +1384,10 @@ export function shortList(s: Streams): boolean {
  * small once the Sound panel or a guest's short list asked the signed-in streams, the player's soundAhead and
  * fullerLater, and from then on for as long as the app is in front, player-script.ts idles: a short list met after
  * that is asked the account's with its tile, one request each, and a start that had none asked ahead waits for it
- * FULLER_MS at most, about half a second on the 2017 TV with the script at hand) */
+ * FULLER_MS at most, about half a second on the 2017 TV with the script at hand). A live stream's only with an account
+ * in use: with none there is no fuller list to ask for */
 export function shortOf(s: Streams): boolean {
-    return shortList(s) && (!!s.sabr || scriptAtHand());
+    return shortList(s) && (!!s.sabr || scriptAtHand() && (!s.live || accountInUse()));
 }
 
 /** s, or other (the other method's streams of the same video) where that has a higher format the device plays; a
@@ -2088,6 +2099,16 @@ export function onRawFormats(seen: ((formats: any[]) => void) | null): void {
     rawSeen = seen;
 }
 
+/** Whether a guest's live stream's formats (top: the highest kept, its lines has) may be short of what the stream has: H.264
+ * alone, up to the 1080p YouTube makes H.264 to, on a device that plays more. YouTube gives VISIONOS many live streams so,
+ * with no word of the rest (2026-12-28, as a guest: three of four 4K streams, 30 and 60 fps, had H.264 to 1080p alone where
+ * YouTube's web page had VP9 to 2160p for each; issue #73). Streams that go no higher than 1080p come so as well: only the
+ * account's list tells */
+function liveShort(formats: any[], top: Format, has: number): boolean {
+    return has >= 1080 && !formats.some(function (f) { return /^video\//.test(f.mimeType || '') && !/avc1/.test(f.mimeType); }) &&
+        sizePlays({ width: 2560, height: 1440, fps: top.fps });
+}
+
 /** What the own player can play from a /player reply (sabr: formats come via SABR, not URLs) */
 export function streamsOf(reply: any, sabr?: boolean, only?: (f: any) => boolean): Streams {
     var details = reply.videoDetails || {};
@@ -2117,7 +2138,7 @@ export function streamsOf(reply: any, sabr?: boolean, only?: (f: any) => boolean
             /^((video|audio)\/mp4;|video\/webm; codecs="vp0?9[".]|audio\/webm; codecs="opus")/.test(f.mimeType || '') &&
             // (an HDR format in a range the app can name; the device is asked about it with its range: supported.
             // Whether Settings want HDR, and YouTube's upscaled copies, is decided over what is kept here: chosen)
-            eotfOf(f) !== ODD_RANGE && shown(f) && supported(f);
+            eotfOf(f) !== ODD_RANGE && shown(f) && (supported(f) || shellPlays(f.mimeType));
     });
     // VP9 before AV1 before H.264 at the same height and frame rate: VP9 goes up to 4K, so most videos use one codec
     // and the TV's pipeline can be reused for the next video (a codec change tears it down: player/pipeline.ts); AV1
@@ -2134,7 +2155,7 @@ export function streamsOf(reply: any, sabr?: boolean, only?: (f: any) => boolean
     // ask twice for every 4K video; a codec the device plays only up to a lower size counts as lacking above it: a
     // device with AV1 up to 1080p and VP9 up to 4K is short of a 4K video whose list has 4K in AV1 alone)
     var has = every.length ? reachOf(every[0]) : 0;
-    var short = !live && has > 0 && formats.some(function (f) {
+    var short = live ? !sabr && !over && !!every.length && liveShort(formats, every[0], has) : has > 0 && formats.some(function (f) {
         return reach(labelLines(f), f.width || 0, f.height || 0) > has && /^video\//.test(f.mimeType || '') && shown(f) && sizePlays(f);
     });
     // Every sound the device plays: stereo AAC and Opus, and with SABR the surround ones (Dolby Digital 5.1 and Plus,
@@ -2218,7 +2239,46 @@ export function soundName(sound: string): string {
  * (chosen all the same, videos play as with Auto: audioOf) */
 export function soundPlays(sound: string): boolean {
     var mime = SOUND_SAMPLES[sound];
-    return !!mime && supported({ mimeType: mime });
+    return !!mime && (supported({ mimeType: mime }) || shellPlays(mime));
+}
+
+/** The shell's answers for Dolby sound by codec (shellPlays), asked once each; again as the app comes back to the front
+ * (soundsAgain) */
+var shellSounds: { [codec: string]: boolean } = {};
+
+/** Whether Android's own player plays an audio format in Dolby Digital or Dolby Digital Plus (issue #39): the web
+ * view's Media Source, which supported asks, takes neither on most devices, though that player passes them on to a
+ * receiver or decodes them. Only where that player is there and on in Settings, as for HDR (hdrHere) */
+function shellPlays(mime: string): boolean {
+    var codec = (/^audio\/mp4; codecs="(ac-3|ec-3)"/.exec(mime) || [])[1];
+    var shell = codec && typeof window !== 'undefined' ? android() : null;
+    if (!shell || !shell.playsSound || !hdrHere(prefs())) {
+        return false;
+    }
+    if (shellSounds[codec] === undefined) {
+        shellSounds[codec] = shell.playsSound(codec);
+    }
+    return shellSounds[codec];
+}
+
+/** Whether sound (one of SOUNDS) is one the web view does not play and Android's own player may (shellPlays). Such a
+ * sound may go to the receiver as it is, out of the app's hands: no speed but normal, no volume of the app's and none
+ * of its sound effects. So it plays only where it was chosen, never by Auto (played), and not at a speed or in a preview
+ * without sound (player/own-player.ts) */
+export function shellSound(sound: string): boolean {
+    return (sound === 'ac3' || sound === 'eac3') && typeof window !== 'undefined' && !!android() && !supported({ mimeType: SOUND_SAMPLES[sound] });
+}
+
+/** Android, the app back in front: the shell's answers for Dolby sound asked again where they were asked (the receiver
+ * switched on or off, or another output, meanwhile). Whether one changed */
+function soundsAgain(shell: AndroidShell): boolean {
+    var changed = false;
+    for (var codec in shellSounds) {
+        var now = shell.playsSound!(codec);
+        changed = changed || now !== shellSounds[codec];
+        shellSounds[codec] = now;
+    }
+    return changed;
 }
 
 /** Whether Settings ask for sound only signed-in streams have: Voice boost, or a surround codec the device plays */
@@ -2244,15 +2304,16 @@ var failed: { [sound: string]: boolean } = {};
 
 /** The sound a track plays in: kept's where given and the track has it (a sound a handover kept: own-player.ts
  * soundKept); else the one Settings › Audio codec chose where the track has it; else Auto's: Dolby Digital 5.1 where
- * it has it (as YouTube's TV app takes it first), else stereo AAC, else what there is. None that failed in this run
- * while another is left */
+ * it has it (as YouTube's TV app takes it first; not where Android's own player alone plays it: shellSound), else
+ * stereo AAC, else what there is. None that failed in this run while another is left, nor one the output no longer
+ * takes */
 function played(track: AudioTrack, kept?: string): SoundFormats {
     var want: string = prefs().sound;
-    var order = (kept ? [kept] : []).concat(want === 'auto' ? [] : [want], ['ac3', 'aac'], SOUNDS);
+    var order = (kept ? [kept] : []).concat(want === 'auto' ? [] : [want], shellSound('ac3') ? ['aac'] : ['ac3', 'aac'], SOUNDS);
     var first: SoundFormats | null = null;
     for (var i = 0; i < order.length; i++) {
         var has = track.sounds[order[i]];
-        if (has && !failed[order[i]]) {
+        if (has && !failed[order[i]] && (!shellSound(order[i]) || soundPlays(order[i]))) {
             return has;
         }
         first = first || has || null;
@@ -2337,7 +2398,7 @@ export function soundFailed(track: AudioTrack, playing: Format): boolean {
 
 /** Per audio track its formats by sound (soundOf), in each the best bitrate (itag 140 over 139), the best
  * stable-volume one (isDrc; none in surround: as YouTube's "Unavailable with surround sound") and the best Voice boost
- * one (xtags vb); format, stable and stereo as Auto plays them (Dolby Digital over AAC); the original first, then dubs
+ * one (xtags vb); format, stable and stereo as Auto plays them (Dolby Digital over AAC: played); the original first, then dubs
  * by name */
 function audioTracks(formats: any[]): AudioTrack[] {
     var tracks: { [id: string]: AudioTrack } = {};
@@ -2376,7 +2437,7 @@ function audioTracks(formats: any[]): AudioTrack[] {
             }
         }
         var aac = t.sounds.aac;
-        var auto = t.sounds.ac3 || aac || t.sounds[SOUNDS.filter(function (sound) { return !!t.sounds[sound]; })[0]];
+        var auto = !shellSound('ac3') && t.sounds.ac3 || aac || t.sounds[SOUNDS.filter(function (sound) { return !!t.sounds[sound]; })[0]];
         if (auto) {
             t.format = auto.format;
             t.stable = auto.stable;
@@ -2760,9 +2821,13 @@ function screenShows(shell: AndroidShell, eotf: string): boolean {
 
 /** Android, the app back in front: the screen's ranges asked again where they were asked before (another TV, or the
  * same one's HDR switched in its settings, meanwhile); where they changed, the answers so far and the streams kept are
- * let go, as takeScreenHdr does. One call of the shell's, nothing where they were never asked; none on webOS */
+ * let go, as takeScreenHdr does. One call of the shell's, nothing where they were never asked; none on webOS. The Dolby
+ * sound its output takes the same (soundsAgain) */
 export function screenAgain(): void {
     var shell = android();
+    if (shell && soundsAgain(shell)) {
+        forgetAnswers();
+    }
     if (!shell || ranges === null) {
         return;
     }
@@ -3397,11 +3462,16 @@ export function upscaledOf(f: { mimeType?: string; xtags?: string }): boolean {
 
 /** The format to play: the highest up to maxHeight (0: any; lines as a format counts against a limit: reachOf), else
  * the lowest. At the same quality and frame rate, prefer kind (the codec of the current pipeline, so it can be reused:
- * player/pipeline.ts) */
+ * player/pipeline.ts). With a quality chosen at 30 fps (Prefs.fps30): that height's 30 fps copy where it has one */
 export function pickFormat(videos: Format[], maxHeight: number, kind?: string): Format | null {
     for (var i = 0; i < videos.length; i++) {
         if (!maxHeight || reachOf(videos[i]) <= maxHeight) {
             var first = videos[i];
+            if (first.fps > 30 && prefs().quality && prefs().fps30) {
+                first = videos.filter(function (f) {
+                    return f.fps <= 30 && linesOf(f) === linesOf(first) && hdrOf(f.mime) === hdrOf(first.mime);
+                })[0] || first;
+            }
             // (the kept pipeline's kind only where it is the first's range: a video that starts in HDR is not taken
             // back to SDR to save a pipeline, nor the other way)
             var same = kind && hdrOf(kind) === hdrOf(first.mime) ? videos.filter(function (f) {

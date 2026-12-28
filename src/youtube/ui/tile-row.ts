@@ -14,6 +14,8 @@
 // keys' focus.
 
 import { fitImg, h, LAYOUT_WIDTH, setPicture, setText, toggleClass, translate } from '../core/dom.js';
+import { VIEWS_ICON } from '../api/dislikes.js';
+import { svg } from './icon-svg.js';
 import { setTitle } from './long-title.js';
 import { holding, takesPointer } from '../core/pointer.js';
 import { dropped } from '../core/problems.js';
@@ -814,6 +816,18 @@ function oneWord(item: TileItem): boolean {
     return (!!item.round || !!item.name) && !/\s/.test(item.title);
 }
 
+/** A line's text into el, the views' icon drawn where it has one (api/dislikes.ts viewsLine) */
+function fillLine(el: HTMLElement, line: string): void {
+    var at = line.indexOf(VIEWS_ICON);
+    if (at >= 0) {
+        el.appendChild(document.createTextNode(line.slice(0, at)));
+        var sign = el.appendChild(h('span', 'bd-tile-views')) as HTMLElement;
+        sign.innerHTML = svg('<path d="M6 4l14 8-14 8z" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round"/>');
+        line = line.slice(at + VIEWS_ICON.length);
+    }
+    el.appendChild(document.createTextNode(line));
+}
+
 function buildTile(item: TileItem, shape: TileShape, textH: number): Tile {
     var el = h('div', item.round ? 'bd-tile bd-tile--round' : 'bd-tile');
     (item.stack || []).forEach(function (color, i) {
@@ -845,15 +859,11 @@ function buildTile(item: TileItem, shape: TileShape, textH: number): Tile {
             // (the lines after the first marked by a class: a sibling selector (+) made Chrome 38 restyle the whole page
             // as a sheet holding one changed, as Text size's poster rules do: ui/text-sizes.ts posterRules)
             var cls = i ? 'bd-tile-line bd-tile-line--next' : 'bd-tile-line';
-            if (!chips) {
-                el.appendChild(h('div', cls, line));
-                return;
-            }
             var lineEl = el.appendChild(h('div', cls)) as HTMLElement;
-            chips.forEach(function (chip) {
+            (chips || []).forEach(function (chip) {
                 lineEl.appendChild(h('span', chip === item.offerChip ? 'bd-tile-chip bd-tile-chip--offer' : 'bd-tile-chip', chip));
             });
-            lineEl.appendChild(document.createTextNode(line));
+            fillLine(lineEl, line);
         });
     } else {
         title.style.height = title.style.lineHeight = textH + 'px';
