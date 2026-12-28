@@ -5990,7 +5990,8 @@ export class OwnPlayer {
         this.soonFrom = null;
         // (and their marks off the bar at once: drawn anew as the next video's length, parts and chapters come)
         this.segments = [];
-        this.offeredPart = -1;
+        // (a part offered to skip: its toast goes with the video)
+        this.offer(-1);
         this.osdMarks.draw([], [], 0);
         this.setReplays(null);
         this.osdSeek.set(null);
