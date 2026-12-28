@@ -163,23 +163,18 @@ export function yandexLogin(): string | null {
     }
 }
 
-/** The address of a new Yandex sign-in, for its code to scan ('' none) */
-export function yandexLink(): string {
+/** A new Yandex sign-in, on Yandex's own pages over the app (the shell takes the code from them by itself): done hears
+ * the login, or the failure ('cancelled' Back there, 'denied' access refused, 'code', 'network', 'refused') */
+export function yandexSignIn(done: (login: string | null, error: string) => void): void {
     var shell = android();
-    return shell && shell.yandexLink ? shell.yandexLink(pageToken()) : '';
-}
-
-/** The code Yandex showed the viewer: done hears the login, or the failure ('code', 'network', 'refused') */
-export function yandexCode(code: string, done: (login: string | null, error: string) => void): void {
-    var shell = android();
-    if (!shell || !shell.yandexCode) {
+    if (!shell || !shell.yandexSignIn) {
         done(null, 'refused');
         return;
     }
     (window as unknown as { meetubeYandex?: (o: { login?: string; error?: string }) => void }).meetubeYandex = function (o) {
         done(o && typeof o.login === 'string' ? o.login : null, o && o.error || '');
     };
-    shell.yandexCode(code, pageToken());
+    shell.yandexSignIn(pageToken());
 }
 
 export function yandexSignOut(): void {

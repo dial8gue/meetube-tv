@@ -77,6 +77,8 @@ public class MainActivity extends Activity {
     private static final int FILES = 3;
     /** MeeTune opened (MeeTune.java); nothing comes back from it */
     static final int MEETUNE = 4;
+    /** Yandex's sign-in on the TV (YandexSignIn): its code comes back */
+    private static final int YANDEX = 5;
     /** Google TV's own voice input (else Android asks which app listens) */
     private static final String TV_VOICE = "com.google.android.katniss";
     /** The app's entries on the home screen, one for each logo, are named this and the logo's id (activity aliases
@@ -502,6 +504,11 @@ public class MainActivity extends Activity {
             filesNow(null, "none");
             return;
         }
+        if (request == YANDEX) {
+            listening = false;
+            signedIn(result, data);
+            return;
+        }
         if (request != LISTEN) {
             return;
         }
@@ -514,6 +521,25 @@ public class MainActivity extends Activity {
             return;
         }
         heard(data.getStringArrayListExtra(RecognizerIntent.EXTRA_RESULTS));
+    }
+
+    /** Yandex's sign-in closed (YandexSignIn): with its code, the token asked for (window.meetubeYandex hears {login} or
+     * {error}); Back before it, 'cancelled'; access refused there, 'denied' */
+    private void signedIn(int result, Intent data) {
+        String code = data == null ? null : data.getStringExtra(YandexSignIn.CODE);
+        if (result != RESULT_OK || data == null || (code == null && data.getStringExtra(YandexSignIn.ERROR) == null)) {
+            toPage("window.meetubeYandex&&meetubeYandex({\"error\":\"cancelled\"})");
+            return;
+        }
+        if (code == null) {
+            toPage("window.meetubeYandex&&meetubeYandex({\"error\":\"denied\"})");
+            return;
+        }
+        String state = data.getStringExtra(YandexSignIn.STATE);
+        new Thread(() -> {
+            String answer = voice.account().code(code, state).toString();
+            toPage("window.meetubeYandex&&meetubeYandex(" + answer + ")");
+        }, "meetube-yandex").start();
     }
 
     @Override
@@ -1531,25 +1557,24 @@ public class MainActivity extends Activity {
             }
         }
 
-        /** The viewer's Yandex account (YandexAccount): {login} or {}, the address of a new sign-in (for its code to
-         * scan), the code Yandex showed (window.meetubeYandex hears the result: {login} or {error}), and signed out */
+        /** The viewer's Yandex account (YandexAccount): {login} or {}, a new sign-in on Yandex's pages over the app
+         * (YandexSignIn; window.meetubeYandex hears the result: {login} or {error}), and signed out */
         @JavascriptInterface
         public String yandexAccount(String token) {
             return copyKey.equals(token) ? voice.account().about() : "{}";
         }
 
         @JavascriptInterface
-        public String yandexLink(String token) {
-            return copyKey.equals(token) ? voice.account().link() : "";
-        }
-
-        @JavascriptInterface
-        public void yandexCode(String code, String token) {
+        public void yandexSignIn(String token) {
             if (copyKey.equals(token)) {
-                new Thread(() -> {
-                    String result = voice.account().code(code).toString();
-                    toPage("window.meetubeYandex&&meetubeYandex(" + result + ")");
-                }, "meetube-yandex").start();
+                runOnUiThread(() -> {
+                    // (not the viewer leaving the app: no small window, no logo switched under the sign-in)
+                    listening = true;
+                    Intent intent = new Intent(MainActivity.this, YandexSignIn.class)
+                            .putExtra(YandexSignIn.LINK, voice.account().link())
+                            .addFlags(Intent.FLAG_ACTIVITY_NO_USER_ACTION);
+                    startActivityForResult(intent, YANDEX);
+                });
             }
         }
 

@@ -146,12 +146,11 @@ export interface AndroidShell {
     voiceStop?(token: string): void;
     voiceVolume?(v: number, token: string): void;
     voiceTime?(t: number, paused: boolean, rate: number, token: string): void;
-    /** The viewer's Yandex account for the lively voices (YandexAccount.java): '{"login": ...}' or '{}', the address of a
-     * new sign-in (its code to scan), the code Yandex showed (the result to window.meetubeYandex: {login} or {error}),
+    /** The viewer's Yandex account for the lively voices (YandexAccount.java): '{"login": ...}' or '{}', a new sign-in
+     * on Yandex's own pages over the app (YandexSignIn.java; the result to window.meetubeYandex: {login} or {error}),
      * and signed out */
     yandexAccount?(token: string): string;
-    yandexLink?(token: string): string;
-    yandexCode?(code: string, token: string): void;
+    yandexSignIn?(token: string): void;
     yandexSignOut?(token: string): void;
 }
 
