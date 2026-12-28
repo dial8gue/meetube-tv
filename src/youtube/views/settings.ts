@@ -1946,7 +1946,7 @@ function voiceSettings(brand: Brand): Setting[] {
         pref(tr('Language'), tr('The language Yandex speaks the translation in'), picture, 'voiceTo', VOICE_LANGUAGES),
         pref(tr('Lively voices'), tr('Yandex\'s lively voices, more like the speakers\' own; for some languages only, and only with a Yandex account'),
             picture, 'voiceLively', onOff(tr('where you are signed in to Yandex below'), tr('the standard voice always'))),
-        pageSetting(tr('Yandex account'), tr('Sign in with your phone: a code to scan, then the 7-digit code Yandex shows'), picture,
+        pageSetting(tr('Yandex account'), tr('Sign in on Yandex\'s page right here on the TV, by its QR code with your phone or by login'), picture,
             function () { brand.yandex(); }, tr('Open it'), function () {
                 var login = yandexLogin();
                 return login === null ? tr('not signed in') : login ? tr('signed in as {1}', login) : tr('signed in');
