@@ -52,10 +52,10 @@ export function appKind(): string {
     return shell && shell.kind ? shell.kind() : WITH_LEGACY;
 }
 
-/** Whether this device can take the build with Legacy mode: its player is built for ARM alone */
+/** Whether this device can take the build with Legacy mode: never, as github.com/dial8gue/meetube-tv's releases carry
+ * the standard build alone (.github/workflows/release-dial8gue.yml), so Get Legacy mode is offered nowhere */
 export function legacyFits(): boolean {
-    var shell = android();
-    return !!shell && !!shell.abi && shell.abi().indexOf('arm') === 0;
+    return false;
 }
 
 /** What is kept: the date of the last answered check (UTC's), the newest version it named ('' none), the newer version
@@ -231,11 +231,10 @@ function bring(version: string, url: string, said: (text: string) => void, insta
 }
 
 /** MeeTune on this TV: the version installed ('' none), and whether the list names a newer one; null: not for this
- * device */
+ * device. Always null: github.com/dial8gue/meetube-tv's releases carry no MeeTune, and the original's, signed with
+ * another key, would not open from this app, so the logo's menu offers none */
 export function meetuneHere(): { version: string; newer: boolean } | null {
-    var shell = android();
-    var version = shell && shell.meetune ? shell.meetune() : 'no';
-    return version === 'no' ? null : { version: version, newer: !!version && isNewer(kept().meetune, version) };
+    return null;
 }
 
 /** The newest MeeTune downloaded and installed, beside the app or over the one installed; installed: what follows */
